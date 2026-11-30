@@ -34,7 +34,15 @@ object AppViewModelProvider {
                 container().rubricaRepository,
                 container().evaluacionRepository,
                 container().fotoStorage,
-                container().session
+                container().session,
+                container().evaluacionRemotaRepository,
+                container().climaRepository
+            )
+        }
+        initializer {
+            NubeViewModel(
+                container().evaluacionRemotaRepository,
+                container().usuarioRemotoRepository
             )
         }
         initializer { CuentasViewModel(container().authRepository, container().session) }
