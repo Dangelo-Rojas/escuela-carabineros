@@ -2,7 +2,11 @@ package cl.duoc.escuelacarabineros.data
 
 import android.content.Context
 import cl.duoc.escuelacarabineros.data.local.AppDatabase
+import cl.duoc.escuelacarabineros.data.remote.RetrofitClient
 import cl.duoc.escuelacarabineros.data.repository.AuthRepository
+import cl.duoc.escuelacarabineros.data.repository.ClimaRepository
+import cl.duoc.escuelacarabineros.data.repository.EvaluacionRemotaRepository
+import cl.duoc.escuelacarabineros.data.repository.UsuarioRemotoRepository
 import cl.duoc.escuelacarabineros.data.repository.EvaluacionRepository
 import cl.duoc.escuelacarabineros.data.repository.RubricaRepository
 import cl.duoc.escuelacarabineros.data.session.SessionManager
@@ -21,4 +25,9 @@ class AppContainer(context: Context) {
     val authRepository = AuthRepository(db.docenteDao(), session)
     val rubricaRepository = RubricaRepository(db.rubricaDao())
     val evaluacionRepository = EvaluacionRepository(db.evaluacionDao(), fotoStorage)
+
+    // Repositorios remotos (Retrofit): microservicios propios + API externa
+    val evaluacionRemotaRepository = EvaluacionRemotaRepository(RetrofitClient.evaluacionApi)
+    val usuarioRemotoRepository = UsuarioRemotoRepository(RetrofitClient.usuarioApi)
+    val climaRepository = ClimaRepository(RetrofitClient.climaApi)
 }

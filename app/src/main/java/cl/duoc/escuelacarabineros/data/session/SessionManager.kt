@@ -21,6 +21,10 @@ class SessionManager(context: Context) {
     val rol: String
         get() = prefs.getString(KEY_ROL, "") ?: ""
 
+    /** Correo del usuario: identifica al docente en el microservicio de evaluaciones. */
+    val correo: String
+        get() = prefs.getString(KEY_CORREO, "") ?: ""
+
     /** Solo el administrador ve y usa la gestión de cuentas. */
     val esAdministrador: Boolean
         get() = rol == RolDocente.ADMINISTRADOR.etiqueta
@@ -33,11 +37,12 @@ class SessionManager(context: Context) {
         get() = prefs.getString(KEY_SEDE, "") ?: ""
         set(valor) = prefs.edit { putString(KEY_SEDE, valor) }
 
-    fun iniciar(id: Long, nombre: String, rol: String) {
+    fun iniciar(id: Long, nombre: String, rol: String, correo: String = "") {
         prefs.edit {
             putLong(KEY_ID, id)
             putString(KEY_NOMBRE, nombre)
             putString(KEY_ROL, rol)
+            putString(KEY_CORREO, correo)
         }
         _docenteId.value = id
     }
@@ -47,6 +52,7 @@ class SessionManager(context: Context) {
             remove(KEY_ID)
             remove(KEY_NOMBRE)
             remove(KEY_ROL)
+            remove(KEY_CORREO)
         }
         _docenteId.value = SIN_SESION
     }
@@ -57,5 +63,6 @@ class SessionManager(context: Context) {
         private const val KEY_NOMBRE = "docente_nombre"
         private const val KEY_SEDE = "ultima_sede"
         private const val KEY_ROL = "docente_rol"
+        private const val KEY_CORREO = "docente_correo"
     }
 }
