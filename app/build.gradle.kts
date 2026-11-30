@@ -20,12 +20,23 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Firma del APK de release (Parcial 4). El .jks vive en la raíz del repositorio.
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("keystore/esfocar-release.jks")
+            storePassword = "esfocar2026"
+            keyAlias = "esfocar"
+            keyPassword = "esfocar2026"
+        }
+    }
+
     buildTypes {
         release {
+            // R8 desactivado: Gson lee los DTO de Retrofit por reflexión
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                enable = false
             }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
@@ -56,7 +67,14 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    // Retrofit + Gson + OkHttp: microservicios Spring Boot y API externa (Open-Meteo)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp.logging)
+
     testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
