@@ -96,8 +96,12 @@ Documentación Swagger: `http://localhost:8081/swagger-ui.html` y `http://localh
 | `viewmodel/NubeViewModelTest` | Carga inicial, errores, CRUD de usuarios y evaluaciones, validaciones |
 | `viewmodel/EvaluarViewModelTest` | Guardado local + POST al servidor, falla del servidor, clima por GPS |
 | `CalculadoraNotaTest`, `ValidadoresTest` | Reglas de negocio (nota y validaciones) |
+| `repository/AuthRepositoryTest`, `RubricaRepositoryTest`, `EvaluacionRepositoryTest` | Login, cuentas (último administrador, contraseña hash), rúbricas y evaluaciones locales (Room simulado) |
+| `viewmodel/LoginViewModelTest`, `HomeViewModelTest`, `CuentasViewModelTest`, `CuentaFormViewModelTest`, `CrearRubricaViewModelTest`, `HistorialViewModelTest` | Formularios, validaciones, búsquedas, PDF y mensajes de cada pantalla |
 
-Ejecutar: en Android Studio, clic derecho sobre `app/src/test` → **Run 'Tests in ...'** (o **Run with Coverage** para ver el porcentaje). Por consola: `gradlew testDebugUnitTest`.
+**Resultado:** 126 pruebas, 0 fallas. **Cobertura de líneas (JaCoCo): 95 % en los paquetes `viewmodel` + `repository`** (98 % sin contar la fábrica `AppViewModelProvider`).
+
+Ejecutar: en Android Studio, clic derecho sobre `app/src/test` → **Run 'Tests in ...'** (o **Run with Coverage** para ver el porcentaje). Por consola: `gradlew testDebugUnitTest`; reporte de cobertura con `gradlew createDebugUnitTestCoverageReport` → `app/build/reports/coverage/test/debug/index.html`.
 
 Los **mocks** (MockK) reemplazan a Retrofit y a los repositorios: así las pruebas no necesitan internet ni los microservicios encendidos, y se puede simular un error 409 o una caída del servidor.
 
@@ -107,6 +111,7 @@ Los **mocks** (MockK) reemplazan a Retrofit y a los repositorios: así las prueb
 - Configuración en `app/build.gradle.kts` → `signingConfigs { create("release") { ... } }` y `buildTypes.release.signingConfig`.
 - Generar: `gradlew assembleRelease` o **Build → Generate Signed App Bundle / APK → APK** seleccionando el `.jks`.
 - Resultado: `app/build/outputs/apk/release/app-release.apk`.
+- **APK firmado incluido en el repositorio:** [`apk/escuela-carabineros-release.apk`](apk/escuela-carabineros-release.apk) (listo para instalar).
 
 ![APK firmado](docs/apk-firmado.png)
 
