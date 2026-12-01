@@ -31,6 +31,11 @@ android {
     }
 
     buildTypes {
+        // Reporte de cobertura de las pruebas unitarias (JaCoCo):
+        // gradlew createDebugUnitTestCoverageReport -> app/build/reports/coverage/test/debug/index.html
+        debug {
+            enableUnitTestCoverage = true
+        }
         release {
             // R8 desactivado: Gson lee los DTO de Retrofit por reflexión
             optimization {
