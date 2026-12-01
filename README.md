@@ -14,6 +14,11 @@ Aplicación móvil Android para que **docentes e instructores** de la Escuela de
 | Dangelo Rojas Pinto | @Dangelo-Rojas |
 | Benjamin Bastias Perez | @BasZG |
 
+### Roles del equipo
+
+- **Dangelo Rojas:** integración de Retrofit con los microservicios, consulta de Open-Meteo, pruebas de repositorios y ViewModels, y configuración del APK firmado.
+- **Benjamín Bastías:** filtro por correo del docente en la pestaña Servidor, con estado en `NubeViewModel`, consulta remota y prueba unitaria.
+
 ## 🎯 Problemática
 
 Hoy las rúbricas de la Escuela son plantillas impresas. En asignaturas prácticas (por ejemplo, Técnicas y Tácticas Policiales) el instructor evalúa en el patio o en una simulación, con papel y carpeta. La app permite:
