@@ -13,6 +13,7 @@ import cl.duoc.escuelacarabineros.data.repository.EvaluacionRepository
 import cl.duoc.escuelacarabineros.data.repository.RubricaRepository
 import cl.duoc.escuelacarabineros.data.session.SessionManager
 import cl.duoc.escuelacarabineros.model.NivelLogro
+import cl.duoc.escuelacarabineros.model.TipoEvaluacion
 import cl.duoc.escuelacarabineros.navigation.Rutas
 import cl.duoc.escuelacarabineros.utils.FotoStorage
 import io.mockk.coEvery
@@ -20,6 +21,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -154,5 +156,32 @@ class EvaluarViewModelTest {
 
         assertNull(vm.uiState.value.latitud)
         coVerify(exactly = 0) { climaRepo.obtenerClima(any(), any()) }
+    }
+
+    @Test
+    fun `cambios del formulario y mensajes de recursos nativos`() {
+        val vm = crearViewModel()
+        vm.onTipoChange(TipoEvaluacion.GRUPAL)
+        vm.onEvaluadoChange("Grupo A")
+        assertNull(vm.uiState.value.evaluadoError)
+        vm.onComentarioChange("x".repeat(501))
+        assertNotNull(vm.uiState.value.comentarioError)
+        vm.onBuscandoUbicacion()
+        assertTrue(vm.uiState.value.obteniendoUbicacion)
+        vm.onPermisoDenegado("ubicación")
+        assertFalse(vm.uiState.value.obteniendoUbicacion)
+        assertTrue(vm.uiState.value.mensaje!!.contains("ubicación"))
+        vm.onGpsDesactivado()
+        assertNotNull(vm.uiState.value.mensaje)
+        vm.mensajeMostrado()
+        assertNull(vm.uiState.value.mensaje)
+    }
+
+    @Test
+    fun `quitar foto elimina el archivo`() {
+        val vm = crearViewModel()
+        vm.quitarFoto()
+        assertNull(vm.uiState.value.fotoPath)
+        verify { fotos.eliminar(null) }
     }
 }
