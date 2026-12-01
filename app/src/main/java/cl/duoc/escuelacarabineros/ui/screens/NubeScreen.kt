@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -129,6 +130,25 @@ fun NubeScreen(
                 }
             }
             if (estado.cargando) LinearProgressIndicator(Modifier.fillMaxWidth())
+
+            if (estado.pestana == PestanaNube.EVALUACIONES) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = estado.filtroDocente,
+                        onValueChange = viewModel::onFiltroDocenteChange,
+                        label = { Text("Filtrar por correo del docente") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(onClick = viewModel::recargar, enabled = !estado.cargando) {
+                        Text("Buscar")
+                    }
+                }
+            }
 
             Box(Modifier.fillMaxSize()) {
                 val error = estado.error
