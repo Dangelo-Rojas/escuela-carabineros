@@ -21,6 +21,7 @@ import cl.duoc.escuelacarabineros.ui.screens.EvaluarScreen
 import cl.duoc.escuelacarabineros.ui.screens.HistorialScreen
 import cl.duoc.escuelacarabineros.ui.screens.HomeScreen
 import cl.duoc.escuelacarabineros.ui.screens.LoginScreen
+import cl.duoc.escuelacarabineros.ui.screens.NubeScreen
 import cl.duoc.escuelacarabineros.ui.screens.CuentaFormScreen
 import cl.duoc.escuelacarabineros.ui.screens.CuentasScreen
 import cl.duoc.escuelacarabineros.ui.components.NavegacionPrincipal
@@ -42,7 +43,7 @@ fun AppNavigation(
 ) {
     val entradaActual by navController.currentBackStackEntryAsState()
     val rutaActual = entradaActual?.destination?.route
-    val secciones = listOf(Rutas.HOME, Rutas.HISTORIAL, Rutas.CUENTAS)
+    val secciones = listOf(Rutas.HOME, Rutas.HISTORIAL, Rutas.NUBE, Rutas.CUENTAS)
     // La entrada Home sigue siendo la raíz de la sesión y conserva su ViewModel.
     val modeloPrincipal: HomeViewModel? = if (rutaActual in secciones) {
         val entradaHome = remember(entradaActual) { navController.getBackStackEntry(Rutas.HOME) }
@@ -159,6 +160,11 @@ fun AppNavigation(
 
             composable(Rutas.HISTORIAL) {
                 HistorialScreen()
+            }
+
+            // Datos guardados en los microservicios Spring Boot (CRUD por Retrofit)
+            composable(Rutas.NUBE) {
+                NubeScreen()
             }
         }
     }

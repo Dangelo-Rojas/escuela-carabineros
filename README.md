@@ -2,7 +2,9 @@
 
 Aplicación móvil Android para que **docentes e instructores** de la Escuela de Formación de Carabineros (ESFOCAR) creen rúbricas de evaluación y las apliquen **en terreno** desde el celular o la tablet, reemplazando las rúbricas impresas que hoy se envían por correo.
 
-> Proyecto de la **Evaluación Parcial 2** de *DSY1105 – Desarrollo de Aplicaciones Móviles* (Duoc UC).
+> Proyecto de *DSY1105 – Desarrollo de Aplicaciones Móviles* (Duoc UC): **Evaluación Parcial 2** (app local) ampliada en la **Evaluación Parcial 4** con microservicios Spring Boot + MySQL, API externa, pruebas unitarias y APK firmado.
+>
+> 🔗 Repositorio del backend (microservicios): https://github.com/Dangelo-Rojas/escuela-carabineros-backend
 > Prototipo con **datos ficticios**, según lo acordado con el socio formador.
 
 ## 👥 Integrantes
@@ -34,6 +36,75 @@ Hoy las rúbricas de la Escuela son plantillas impresas. En asignaturas práctic
 | Recursos nativos | 📷 **Cámara** (foto de evidencia) · 📍 **GPS** (ubicación de la evaluación) · 📳 **Vibración** al guardar · 📄 **PDF + compartir** (PdfDocument, FileProvider e Intent de Android). Permisos en tiempo de ejecución con mensaje si el usuario los rechaza |
 | Animaciones | Transiciones entre pantallas, entrada animada del login, mensajes de error que aparecen y desaparecen, nota que "cuenta" y cambia de color, barra de ponderaciones animada, tarjetas del historial que se expanden, animación de items en listas |
 
+## 🌐 Parcial 4: integración con microservicios y API externa
+
+| Requisito | Implementación |
+|---|---|
+| Microservicios propios | `ms-usuarios` (puerto 8081) y `ms-evaluaciones` (puerto 8082), Spring Boot 4 + JPA + **MySQL** (repo backend) |
+| CRUD app ↔ microservicios (Retrofit) | Pestaña **Servidor** (☁️): listar (GET), editar (PUT) y eliminar (DELETE) evaluaciones; crear (POST), editar (PUT) y eliminar (DELETE) usuarios. Al **guardar una evaluación** se envía automáticamente al servidor (POST) |
+| API externa (Retrofit) | **Open-Meteo**: al registrar la ubicación GPS en una evaluación se muestra el **clima actual del lugar** (temperatura, estado, humedad y viento) |
+| Pruebas unitarias | JUnit 4 + **MockK** + kotlinx-coroutines-test sobre Repositories y ViewModels (`app/src/test`) |
+| APK firmado | `keystore/esfocar-release.jks` + `signingConfigs` en `app/build.gradle.kts` |
+
+### Endpoints del microservicio (desde el emulador: `http://10.0.2.2`)
+
+| Microservicio | Método | Endpoint | Uso en la app |
+|---|---|---|---|
+| ms-usuarios | GET | `:8081/api/v1/usuarios` | Lista de usuarios (pestaña Servidor) |
+| ms-usuarios | GET | `:8081/api/v1/usuarios/{id}` | Buscar un usuario |
+| ms-usuarios | POST | `:8081/api/v1/usuarios` | Crear usuario |
+| ms-usuarios | PUT | `:8081/api/v1/usuarios/{id}` | Editar usuario (rol, activo, contraseña) |
+| ms-usuarios | DELETE | `:8081/api/v1/usuarios/{id}` | Eliminar usuario |
+| ms-usuarios | POST | `:8081/api/v1/usuarios/login` | Validar credenciales |
+| ms-evaluaciones | GET | `:8082/api/v1/evaluaciones?docente=correo` | Lista de evaluaciones |
+| ms-evaluaciones | GET | `:8082/api/v1/evaluaciones/{id}` | Buscar una evaluación |
+| ms-evaluaciones | POST | `:8082/api/v1/evaluaciones` | Se llama al guardar una evaluación |
+| ms-evaluaciones | PUT | `:8082/api/v1/evaluaciones/{id}` | Editar evaluado/comentario |
+| ms-evaluaciones | DELETE | `:8082/api/v1/evaluaciones/{id}` | Eliminar evaluación |
+
+Documentación Swagger: `http://localhost:8081/swagger-ui.html` y `http://localhost:8082/swagger-ui.html`.
+
+### Endpoint de la API externa
+
+| API | Método | Endpoint |
+|---|---|---|
+| Open-Meteo (gratis, sin API key) | GET | `https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto` |
+
+**Diferencia:** los microservicios son **nuestros** (los programamos, guardan datos en nuestra base MySQL y la app los consume con CRUD completo); la API externa es de **un tercero**, solo se consulta (GET) y no controlamos sus datos.
+
+### Capa de red (paquete `data/remote`)
+
+- `RetrofitClient.kt`: crea un Retrofit por servidor (Gson + OkHttp con logs en Logcat).
+- `ApiServices.kt`: interfaces `UsuarioApiService`, `EvaluacionApiService`, `ClimaApiService`.
+- `RemoteDtos.kt`: DTO que viajan como JSON.
+- `ManejoErrores.kt`: convierte errores (sin conexión, 404, 409, 400) en mensajes para el usuario.
+- Repositorios: `EvaluacionRemotaRepository`, `UsuarioRemotoRepository`, `ClimaRepository`.
+- `res/xml/network_security_config.xml`: permite HTTP solo hacia `10.0.2.2` (el PC visto desde el emulador).
+
+### 🧪 Pruebas unitarias
+
+| Archivo | Qué prueba |
+|---|---|
+| `repository/ClimaRepositoryTest` | Conversión de la respuesta de Open-Meteo, códigos de clima, errores de red/HTTP |
+| `repository/EvaluacionRemotaRepositoryTest` | GET/POST/PUT/DELETE, mensaje 404/400 del servidor, conversión Room → DTO |
+| `repository/UsuarioRemotoRepositoryTest` | Normalización de datos, contraseña vacía, 409 correo repetido, servidor apagado, login |
+| `viewmodel/NubeViewModelTest` | Carga inicial, errores, CRUD de usuarios y evaluaciones, validaciones |
+| `viewmodel/EvaluarViewModelTest` | Guardado local + POST al servidor, falla del servidor, clima por GPS |
+| `CalculadoraNotaTest`, `ValidadoresTest` | Reglas de negocio (nota y validaciones) |
+
+Ejecutar: en Android Studio, clic derecho sobre `app/src/test` → **Run 'Tests in ...'** (o **Run with Coverage** para ver el porcentaje). Por consola: `gradlew testDebugUnitTest`.
+
+Los **mocks** (MockK) reemplazan a Retrofit y a los repositorios: así las pruebas no necesitan internet ni los microservicios encendidos, y se puede simular un error 409 o una caída del servidor.
+
+### 🔏 APK firmado
+
+- Llave: `keystore/esfocar-release.jks` (alias `esfocar`, contraseña `esfocar2026` — solo para fines académicos).
+- Configuración en `app/build.gradle.kts` → `signingConfigs { create("release") { ... } }` y `buildTypes.release.signingConfig`.
+- Generar: `gradlew assembleRelease` o **Build → Generate Signed App Bundle / APK → APK** seleccionando el `.jks`.
+- Resultado: `app/build/outputs/apk/release/app-release.apk`.
+
+![APK firmado](docs/apk-firmado.png)
+
 ## 🛡️ Roles y administración de cuentas
 
 | Rol | Puede |
@@ -49,7 +120,8 @@ Reglas de negocio: el administrador no puede desactivarse ni eliminarse a sí mi
 app/src/main/java/cl/duoc/escuelacarabineros/
 ├── data/
 │   ├── local/          # Room: AppDatabase, entity/, dao/
-│   ├── repository/     # AuthRepository, RubricaRepository, EvaluacionRepository
+│   ├── remote/         # Retrofit: RetrofitClient, ApiServices, DTOs, ManejoErrores
+│   ├── repository/     # Auth, Rubrica, Evaluacion (Room) + EvaluacionRemota, UsuarioRemoto, Clima (red)
 │   ├── session/        # SessionManager (SharedPreferences)
 │   └── AppContainer.kt # Inyección de dependencias manual
 ├── model/              # Reglas de negocio: NivelLogro, CalculadoraNota
@@ -59,10 +131,10 @@ app/src/main/java/cl/duoc/escuelacarabineros/
 └── ui/
     ├── theme/          # Colores, tipografía y tema Material 3
     ├── components/     # CampoValidado, BotonPrincipal, MensajeError, EstadoVacio
-    └── screens/        # Login, Home, CrearRubrica, Evaluar, Historial, Cuentas, CuentaForm
+    └── screens/        # Login, Home, CrearRubrica, Evaluar, Historial, Nube (Servidor), Cuentas, CuentaForm
 ```
 
-**Flujo:** `Screen (Compose)` → eventos → `ViewModel` (valida y actualiza `UiState`) → `Repository` → `DAO (Room)`.
+**Flujo:** `Screen (Compose)` → eventos → `ViewModel` (valida y actualiza `UiState`) → `Repository` → `DAO (Room)` o `ApiService (Retrofit)`.
 
 ## 🧮 Cálculo de la nota
 
@@ -72,6 +144,7 @@ app/src/main/java/cl/duoc/escuelacarabineros/
 
 ## ▶️ Cómo ejecutar
 
+0. **Levantar el backend** (ver README del repo backend): iniciar **MySQL** (Laragon/XAMPP) y ejecutar `iniciar-microservicios.bat` (ms-usuarios en 8081 y ms-evaluaciones en 8082). Sin backend la app funciona igual en modo local, y la pestaña Servidor muestra el aviso de conexión.
 1. Clonar el repositorio:
    ```bash
    git clone https://github.com/Dangelo-Rojas/escuela-carabineros.git
@@ -91,7 +164,7 @@ app/src/main/java/cl/duoc/escuelacarabineros/
 
 ## 🛠️ Tecnologías
 
-Kotlin · Jetpack Compose · Material 3 · Navigation Compose · ViewModel + StateFlow · Room · Activity Result API (permisos y cámara) · LocationManager
+Kotlin · Jetpack Compose · Material 3 · Navigation Compose · ViewModel + StateFlow · Room · Retrofit + Gson + OkHttp · Activity Result API (permisos y cámara) · LocationManager · JUnit + MockK · Spring Boot + MySQL (backend)
 
 ## 📌 Planificación
 

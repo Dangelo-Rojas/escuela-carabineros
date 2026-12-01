@@ -6,6 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cl.duoc.escuelacarabineros.data.local.entity.EvaluacionEntity
 import cl.duoc.escuelacarabineros.data.local.entity.RubricaConCriterios
+import cl.duoc.escuelacarabineros.data.repository.Clima
+import cl.duoc.escuelacarabineros.data.repository.ClimaRepository
+import cl.duoc.escuelacarabineros.data.repository.EvaluacionRemotaRepository
 import cl.duoc.escuelacarabineros.data.repository.EvaluacionRepository
 import cl.duoc.escuelacarabineros.data.repository.RubricaRepository
 import cl.duoc.escuelacarabineros.data.session.SessionManager
@@ -34,6 +37,12 @@ data class EvaluarUiState(
     val latitud: Double? = null,
     val longitud: Double? = null,
     val obteniendoUbicacion: Boolean = false,
+    // API externa (Open-Meteo): clima en el lugar de la evaluación
+    val clima: Clima? = null,
+    val cargandoClima: Boolean = false,
+    val climaError: String? = null,
+    // Resultado de enviar la evaluación al microservicio (se muestra al volver)
+    val avisoServidor: String? = null,
     val evaluadoError: String? = null,
     val nivelesError: String? = null,
     val comentarioError: String? = null,
@@ -56,7 +65,9 @@ class EvaluarViewModel(
     private val rubricaRepository: RubricaRepository,
     private val evaluacionRepository: EvaluacionRepository,
     private val fotoStorage: FotoStorage,
-    private val session: SessionManager
+    private val session: SessionManager,
+    private val evaluacionRemotaRepository: EvaluacionRemotaRepository,
+    private val climaRepository: ClimaRepository
 ) : ViewModel() {
 
     private val rubricaId: Long = checkNotNull(savedStateHandle[Rutas.ARG_RUBRICA_ID])
@@ -109,11 +120,30 @@ class EvaluarViewModel(
 
     fun onBuscandoUbicacion() = _uiState.update { it.copy(obteniendoUbicacion = true) }
 
-    fun onUbicacionObtenida(latitud: Double?, longitud: Double?) = _uiState.update {
+    fun onUbicacionObtenida(latitud: Double?, longitud: Double?) {
         if (latitud == null || longitud == null) {
-            it.copy(obteniendoUbicacion = false, mensaje = "No se pudo obtener la ubicación. Revisa que el GPS esté activo.")
+            _uiState.update {
+                it.copy(obteniendoUbicacion = false, mensaje = "No se pudo obtener la ubicación. Revisa que el GPS esté activo.")
+            }
         } else {
-            it.copy(obteniendoUbicacion = false, latitud = latitud, longitud = longitud, mensaje = "Ubicación registrada")
+            _uiState.update {
+                it.copy(obteniendoUbicacion = false, latitud = latitud, longitud = longitud, mensaje = "Ubicación registrada")
+            }
+            cargarClima(latitud, longitud)
+        }
+    }
+
+    /** Consulta la API externa del clima con las coordenadas del GPS (Retrofit). */
+    fun cargarClima(latitud: Double, longitud: Double) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(cargandoClima = true, climaError = null) }
+            climaRepository.obtenerClima(latitud, longitud)
+                .onSuccess { clima -> _uiState.update { it.copy(clima = clima, cargandoClima = false) } }
+                .onFailure { e ->
+                    _uiState.update {
+                        it.copy(cargandoClima = false, climaError = "Clima no disponible: ${e.message}")
+                    }
+                }
         }
     }
 
@@ -153,24 +183,32 @@ class EvaluarViewModel(
             val detalle = rubrica.criterios.joinToString("\n") { c ->
                 "${c.descripcion} (${c.ponderacion} %)|${e.niveles[c.id]?.etiqueta}"
             }
-            evaluacionRepository.guardar(
-                EvaluacionEntity(
-                    rubricaId = rubrica.rubrica.id,
-                    docenteId = session.docenteId.value,
-                    evaluado = e.evaluado.trim(),
-                    tipo = e.tipo.etiqueta,
-                    sede = e.sede,
-                    notaCentesimas = e.notaCentesimas,
-                    porcentajeLogro = e.logroCentesimas / 100,
-                    detalle = detalle,
-                    comentario = e.comentario.trim(),
-                    fotoPath = e.fotoPath,
-                    latitud = e.latitud,
-                    longitud = e.longitud
-                )
+            val local = EvaluacionEntity(
+                rubricaId = rubrica.rubrica.id,
+                docenteId = session.docenteId.value,
+                evaluado = e.evaluado.trim(),
+                tipo = e.tipo.etiqueta,
+                sede = e.sede,
+                notaCentesimas = e.notaCentesimas,
+                porcentajeLogro = e.logroCentesimas / 100,
+                detalle = detalle,
+                comentario = e.comentario.trim(),
+                fotoPath = e.fotoPath,
+                latitud = e.latitud,
+                longitud = e.longitud
             )
+            // 1) Siempre se guarda en el teléfono (Room), funciona sin internet
+            evaluacionRepository.guardar(local)
             session.ultimaSede = e.sede
-            _uiState.update { it.copy(guardando = false, guardado = true) }
+            // 2) Se envía también al microservicio ms-evaluaciones (POST)
+            val correo = session.correo.ifBlank { CORREO_POR_DEFECTO }
+            val aviso = evaluacionRemotaRepository
+                .crear(EvaluacionRemotaRepository.aDto(local, rubrica.rubrica.nombre, correo))
+                .fold(
+                    onSuccess = { "Evaluación guardada y enviada al servidor" },
+                    onFailure = { "Guardada en el teléfono. No se envió al servidor: ${it.message}" }
+                )
+            _uiState.update { it.copy(guardando = false, guardado = true, avisoServidor = aviso) }
         }
     }
 
@@ -180,5 +218,6 @@ class EvaluarViewModel(
 
     companion object {
         const val MAX_COMENTARIO = 500
+        const val CORREO_POR_DEFECTO = "docente@esfocar.cl"
     }
 }

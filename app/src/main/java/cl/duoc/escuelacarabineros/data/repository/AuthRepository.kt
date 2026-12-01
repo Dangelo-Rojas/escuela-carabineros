@@ -31,7 +31,7 @@ class AuthRepository(
         if (!docente.activo) {
             return ResultadoAuth.Error("Tu cuenta está desactivada. Contacta al administrador.")
         }
-        session.iniciar(docente.id, docente.nombre, docente.rol)
+        session.iniciar(docente.id, docente.nombre, docente.rol, docente.correo)
         return ResultadoAuth.Exito(docente)
     }
 
@@ -84,7 +84,7 @@ class AuthRepository(
         docenteDao.actualizar(actualizada)
         // Si el admin se editó a sí mismo, se refresca su nombre en la sesión
         if (original.id == session.docenteId.value) {
-            session.iniciar(actualizada.id, actualizada.nombre, actualizada.rol)
+            session.iniciar(actualizada.id, actualizada.nombre, actualizada.rol, actualizada.correo)
         }
         return ResultadoAuth.Exito(actualizada)
     }

@@ -6,6 +6,7 @@ object Rutas {
     const val HOME = "home"
     const val CREAR_RUBRICA = "crear_rubrica"
     const val HISTORIAL = "historial"
+    const val NUBE = "nube" // datos en los microservicios (Retrofit)
 
     const val ARG_RUBRICA_ID = "rubricaId"
     const val EVALUAR = "evaluar/{$ARG_RUBRICA_ID}"

@@ -64,7 +64,7 @@ fun NavegacionPrincipal(
     onCerrarSesion: () -> Unit,
     content: @Composable (Modifier) -> Unit
 ) {
-    val mostrarBarras = rutaActual in listOf(Rutas.HOME, Rutas.HISTORIAL, Rutas.CUENTAS)
+    val mostrarBarras = rutaActual in listOf(Rutas.HOME, Rutas.HISTORIAL, Rutas.NUBE, Rutas.CUENTAS)
     var mostrarMenu by rememberSaveable { mutableStateOf(false) }
     var mostrarApariencia by rememberSaveable { mutableStateOf(false) }
     var mostrarAcercaDe by rememberSaveable { mutableStateOf(false) }
@@ -131,6 +131,7 @@ fun NavegacionPrincipal(
                 val secciones = buildList {
                     add(Triple(Rutas.HOME, "Rúbricas", Icons.AutoMirrored.Filled.List))
                     add(Triple(Rutas.HISTORIAL, "Historial", ImageVector.vectorResource(R.drawable.ic_historial)))
+                    add(Triple(Rutas.NUBE, "Servidor", ImageVector.vectorResource(R.drawable.ic_nube)))
                     if (esAdministrador) {
                         add(Triple(Rutas.CUENTAS, "Cuentas", Icons.Filled.AccountCircle))
                     }

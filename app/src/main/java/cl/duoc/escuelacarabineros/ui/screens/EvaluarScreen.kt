@@ -1,5 +1,6 @@
 package cl.duoc.escuelacarabineros.ui.screens
 
+import android.widget.Toast
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
@@ -172,6 +173,8 @@ fun EvaluarScreen(
     LaunchedEffect(estado.guardado) {
         if (estado.guardado) {
             Vibracion.corta(context)
+            // Informa si la evaluación también llegó al microservicio
+            estado.avisoServidor?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
             onGuardado()
         }
     }
@@ -324,6 +327,11 @@ fun EvaluarScreen(
                             )
                         }
                     }
+                }
+
+                // ---------- API EXTERNA (Retrofit): clima actual en el lugar ----------
+                AnimatedVisibility(visible = estado.cargandoClima || estado.clima != null || estado.climaError != null) {
+                    TarjetaClima(estado)
                 }
 
                 Spacer(Modifier.height(16.dp))
@@ -491,6 +499,40 @@ private fun VistaPreviaFoto(ruta: String?, onQuitar: () -> Unit) {
             }
             IconButton(onClick = onQuitar, modifier = Modifier.align(Alignment.TopEnd)) {
                 Icon(Icons.Filled.Close, contentDescription = "Quitar foto")
+            }
+        }
+    }
+}
+
+/** Muestra el clima obtenido desde la API externa Open-Meteo con las coordenadas GPS. */
+@Composable
+private fun TarjetaClima(estado: EvaluarUiState) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Clima en el lugar (Open-Meteo)", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(4.dp))
+            val clima = estado.clima
+            when {
+                estado.cargandoClima -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Consultando clima…", style = MaterialTheme.typography.bodyMedium)
+                }
+                clima != null -> {
+                    Text(
+                        "%.1f °C · %s".format(clima.temperatura, clima.descripcion),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    val extra = listOfNotNull(
+                        clima.humedad?.let { "Humedad $it %" },
+                        clima.viento?.let { "Viento %.0f km/h".format(it) }
+                    ).joinToString(" · ")
+                    if (extra.isNotEmpty()) Text(extra, style = MaterialTheme.typography.bodyMedium)
+                }
+                else -> Text(estado.climaError.orEmpty(), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
