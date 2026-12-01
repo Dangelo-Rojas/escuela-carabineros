@@ -42,6 +42,7 @@ data class EvaluacionForm(
 
 data class NubeUiState(
     val pestana: PestanaNube = PestanaNube.EVALUACIONES,
+    val filtroDocente: String = "",
     val evaluaciones: List<EvaluacionDto> = emptyList(),
     val usuarios: List<UsuarioDto> = emptyList(),
     val cargando: Boolean = false,
@@ -71,11 +72,14 @@ class NubeViewModel(
 
     fun cambiarPestana(pestana: PestanaNube) = _uiState.update { it.copy(pestana = pestana) }
 
+    fun onFiltroDocenteChange(texto: String) = _uiState.update { it.copy(filtroDocente = texto) }
+
     /** GET a los dos microservicios. */
     fun recargar() {
         viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, error = null) }
-            val evaluaciones = evaluacionRemota.listar()
+            val filtro = _uiState.value.filtroDocente.trim().ifBlank { null }
+            val evaluaciones = evaluacionRemota.listar(filtro)
             val usuarios = usuarioRemoto.listar()
             _uiState.update {
                 it.copy(

@@ -43,6 +43,16 @@ class NubeViewModelTest {
     private fun crearViewModel() = NubeViewModel(evaluaciones, usuarios)
 
     @Test
+    fun `buscar evaluaciones filtra por correo del docente`() = runTest {
+        val vm = crearViewModel()
+        vm.onFiltroDocenteChange(" docente@esfocar.cl ")
+        vm.recargar()
+
+        assertEquals(" docente@esfocar.cl ", vm.uiState.value.filtroDocente)
+        coVerify(exactly = 1) { evaluaciones.listar("docente@esfocar.cl") }
+    }
+
+    @Test
     fun `al iniciar carga datos de ambos microservicios`() = runTest {
         val vm = crearViewModel()
 
