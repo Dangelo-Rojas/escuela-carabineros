@@ -96,10 +96,11 @@ Documentación Swagger: `http://localhost:8081/swagger-ui.html` y `http://localh
 | `viewmodel/NubeViewModelTest` | Carga inicial, errores, CRUD de usuarios y evaluaciones, validaciones |
 | `viewmodel/EvaluarViewModelTest` | Guardado local + POST al servidor, falla del servidor, clima por GPS |
 | `CalculadoraNotaTest`, `ValidadoresTest` | Reglas de negocio (nota y validaciones) |
+| `RolesTest`, `viewmodel/RegistroViewModelTest`, `RecuperarViewModelTest`, `PerfilViewModelTest` | 4 roles (herencia y polimorfismo), registro, recuperación de contraseña y perfil |
 | `repository/AuthRepositoryTest`, `RubricaRepositoryTest`, `EvaluacionRepositoryTest` | Login, cuentas (último administrador, contraseña hash), rúbricas y evaluaciones locales (Room simulado) |
 | `viewmodel/LoginViewModelTest`, `HomeViewModelTest`, `CuentasViewModelTest`, `CuentaFormViewModelTest`, `CrearRubricaViewModelTest`, `HistorialViewModelTest` | Formularios, validaciones, búsquedas, PDF y mensajes de cada pantalla |
 
-**Resultado:** 126 pruebas, 0 fallas. **Cobertura de líneas (JaCoCo): 95 % en los paquetes `viewmodel` + `repository`** (98 % sin contar la fábrica `AppViewModelProvider`).
+**Resultado:** 158 pruebas, 0 fallas. **Cobertura de líneas (JaCoCo): 95,8 % en los paquetes `viewmodel` + `repository`** (repository 100 %, viewmodel 94,6 %).
 
 Ejecutar: en Android Studio, clic derecho sobre `app/src/test` → **Run 'Tests in ...'** (o **Run with Coverage** para ver el porcentaje). Por consola: `gradlew testDebugUnitTest`; reporte de cobertura con `gradlew createDebugUnitTestCoverageReport` → `app/build/reports/coverage/test/debug/index.html`.
 
