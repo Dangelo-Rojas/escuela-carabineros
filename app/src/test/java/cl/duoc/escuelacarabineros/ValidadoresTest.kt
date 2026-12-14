@@ -48,4 +48,14 @@ class ValidadoresTest {
         assertNotNull(Validadores.nombrePersona("Jo"))
         assertNotNull(Validadores.nombrePersona("Juan2"))
     }
+
+    @Test
+    fun preguntaYRespuestaDeSeguridad() {
+        assertNotNull(Validadores.preguntaSeguridad(""))
+        assertNull(Validadores.preguntaSeguridad("¿Ciudad?"))
+        assertNotNull(Validadores.respuestaSeguridad(""))
+        assertNotNull(Validadores.respuestaSeguridad("ab"))
+        assertNotNull(Validadores.respuestaSeguridad("x".repeat(61)))
+        assertNull(Validadores.respuestaSeguridad("Talca"))
+    }
 }
