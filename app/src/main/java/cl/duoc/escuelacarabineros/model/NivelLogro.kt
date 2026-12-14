@@ -20,15 +20,3 @@ enum class TipoEvaluacion(val etiqueta: String) {
     INDIVIDUAL("Individual"),
     GRUPAL("Grupal")
 }
-
-/** Rol del usuario de la app. Solo el Administrador gestiona cuentas. */
-enum class RolDocente(val etiqueta: String) {
-    DOCENTE("Docente"),
-    INSTRUCTOR("Instructor"),
-    ADMINISTRADOR("Administrador");
-
-    companion object {
-        fun desdeEtiqueta(etiqueta: String): RolDocente =
-            entries.firstOrNull { it.etiqueta == etiqueta } ?: DOCENTE
-    }
-}

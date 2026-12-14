@@ -30,7 +30,10 @@ class HistorialViewModel(
     private val busqueda = MutableStateFlow("")
 
     val uiState: StateFlow<HistorialUiState> =
-        combine(repository.observarHistorial(), busqueda) { lista, texto ->
+        combine(repository.observarHistorial(), busqueda) { todas, texto ->
+            // Coordinador y Administrador ven todas; Docente e Instructor solo las propias
+            val lista = if (session.rolActual.puedeVerTodasLasEvaluaciones) todas
+            else todas.filter { it.evaluacion.docenteId == session.docenteId.value }
             val filtrada = if (texto.isBlank()) lista else lista.filter {
                 it.evaluacion.evaluado.contains(texto, ignoreCase = true) ||
                     it.nombreRubrica.contains(texto, ignoreCase = true) ||
