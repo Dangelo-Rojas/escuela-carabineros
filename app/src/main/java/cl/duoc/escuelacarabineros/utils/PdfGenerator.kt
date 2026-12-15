@@ -11,6 +11,7 @@ import android.graphics.pdf.PdfDocument
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import androidx.core.graphics.withTranslation
 import cl.duoc.escuelacarabineros.data.local.entity.EvaluacionConRubrica
 import cl.duoc.escuelacarabineros.model.CalculadoraNota
 import kotlinx.coroutines.Dispatchers
@@ -164,10 +165,9 @@ class PdfGenerator(private val context: Context) {
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
                 .build()
             asegurarEspacio(layout.height.toFloat())
-            canvas.save()
-            canvas.translate(x, y)
-            layout.draw(canvas)
-            canvas.restore()
+            canvas.withTranslation(x, y) {
+                layout.draw(this)
+            }
             y += layout.height + 4f
         }
 
