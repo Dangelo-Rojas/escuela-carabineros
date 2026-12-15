@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import cl.duoc.escuelacarabineros.data.local.dao.DocenteDao
 import cl.duoc.escuelacarabineros.data.local.dao.EvaluacionDao
 import cl.duoc.escuelacarabineros.data.local.dao.RubricaDao
@@ -20,7 +22,7 @@ import cl.duoc.escuelacarabineros.data.local.entity.RubricaEntity
         CriterioEntity::class,
         EvaluacionEntity::class
     ],
-    version = 4, // v4: 4 roles, registro y pregunta de seguridad
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -30,6 +32,14 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun evaluacionDao(): EvaluacionDao
 
     companion object {
+        private val migracion4a5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (campo in listOf("claveEnvio", "correoEnvio", "rubricaEnvio", "estadoEnvio")) {
+                    db.execSQL("ALTER TABLE evaluaciones ADD COLUMN $campo TEXT")
+                }
+            }
+        }
+
         @Volatile
         private var instancia: AppDatabase? = null
 
@@ -40,7 +50,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "rubricas_esfocar.db"
                 )
-                    // Prototipo con datos ficticios: si cambia el esquema se recrea la BD
+                    .addMigrations(migracion4a5)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build().also { instancia = it }
             }

@@ -1,6 +1,7 @@
 package cl.duoc.escuelacarabineros.ui.screens
 
 import android.graphics.BitmapFactory
+import cl.duoc.escuelacarabineros.data.local.entity.EstadoEnvio
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -231,6 +232,14 @@ private fun TarjetaEvaluacion(
                         if (ev.sede.isNotBlank()) "$fecha · ${ev.sede}" else fecha,
                         style = MaterialTheme.typography.bodyMedium
                     )
+                    ev.estadoEnvio?.let { estado ->
+                        val texto = when (estado) {
+                            EstadoEnvio.PENDIENTE -> "Envío pendiente"
+                            EstadoEnvio.ENVIADA -> "Enviada al servidor"
+                            EstadoEnvio.RECHAZADA -> "Envío rechazado por el servidor"
+                        }
+                        Text(texto, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
                 Icon(
                     Icons.Filled.KeyboardArrowDown,

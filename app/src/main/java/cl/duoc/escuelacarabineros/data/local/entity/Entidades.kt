@@ -91,8 +91,15 @@ data class EvaluacionEntity(
     val fotoPath: String?,
     val latitud: Double?,
     val longitud: Double?,
-    val fecha: Long = System.currentTimeMillis()
+    val fecha: Long = System.currentTimeMillis(),
+    // Las filas anteriores a la versión 5 no tienen constancia de envío.
+    val claveEnvio: String? = null,
+    val correoEnvio: String? = null,
+    val rubricaEnvio: String? = null,
+    val estadoEnvio: EstadoEnvio? = null
 )
+
+enum class EstadoEnvio { PENDIENTE, ENVIADA, RECHAZADA }
 
 /** Rúbrica junto a sus criterios (relación 1 a N). */
 data class RubricaConCriterios(

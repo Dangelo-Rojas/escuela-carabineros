@@ -15,8 +15,8 @@ class EvaluacionRemotaRepository(private val api: EvaluacionApiService) {
     suspend fun listar(docenteCorreo: String? = null): Result<List<EvaluacionDto>> =
         ManejoErrores.ejecutar { api.listar(docenteCorreo) }
 
-    suspend fun crear(evaluacion: EvaluacionDto): Result<EvaluacionDto> =
-        ManejoErrores.ejecutar { api.crear(evaluacion) }
+    suspend fun crear(evaluacion: EvaluacionDto, clave: String? = null): Result<EvaluacionDto> =
+        ManejoErrores.ejecutar { api.crear(evaluacion, clave) }
 
     suspend fun actualizar(id: Long, evaluacion: EvaluacionDto): Result<EvaluacionDto> =
         ManejoErrores.ejecutar { api.actualizar(id, evaluacion) }

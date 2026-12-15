@@ -5,7 +5,8 @@ import cl.duoc.escuelacarabineros.MainDispatcherRule
 import cl.duoc.escuelacarabineros.data.local.entity.CriterioEntity
 import cl.duoc.escuelacarabineros.data.local.entity.RubricaConCriterios
 import cl.duoc.escuelacarabineros.data.local.entity.RubricaEntity
-import cl.duoc.escuelacarabineros.data.remote.EvaluacionDto
+import cl.duoc.escuelacarabineros.data.local.entity.EstadoEnvio
+import cl.duoc.escuelacarabineros.data.local.entity.EvaluacionEntity
 import cl.duoc.escuelacarabineros.data.repository.Clima
 import cl.duoc.escuelacarabineros.data.repository.ClimaRepository
 import cl.duoc.escuelacarabineros.data.repository.EvaluacionRemotaRepository
@@ -83,17 +84,20 @@ class EvaluarViewModelTest {
     }
 
     @Test
-    fun `guardar guarda en Room y envia POST al microservicio`() = runTest {
-        val enviado = slot<EvaluacionDto>()
-        coEvery { remoto.crear(capture(enviado)) } answers { Result.success(firstArg<EvaluacionDto>().copy(id = 10)) }
+    fun `guardar conserva los datos del envío e intenta enviarlo de inmediato`() = runTest {
+        val enviado = slot<EvaluacionEntity>()
+        coEvery { evaluacionRepo.guardar(capture(enviado)) } returns 1L
+        coEvery { evaluacionRepo.enviar(1L, remoto) } returns EstadoEnvio.ENVIADA
         val vm = crearViewModel()
         completarFormulario(vm)
 
         vm.guardar()
 
         coVerify(exactly = 1) { evaluacionRepo.guardar(any()) }
-        assertEquals("Tiro", enviado.captured.rubrica)
-        assertEquals("docente@esfocar.cl", enviado.captured.docenteCorreo)
+        assertEquals("Tiro", enviado.captured.rubricaEnvio)
+        assertEquals("docente@esfocar.cl", enviado.captured.correoEnvio)
+        assertEquals(EstadoEnvio.PENDIENTE, enviado.captured.estadoEnvio)
+        assertTrue(!enviado.captured.claveEnvio.isNullOrBlank())
         assertEquals(80, enviado.captured.porcentajeLogro) // 50 % logrado + 50 % aceptable(60) = 80
         assertTrue(vm.uiState.value.guardado)
         assertEquals("Evaluación guardada y enviada al servidor", vm.uiState.value.avisoServidor)
@@ -101,7 +105,7 @@ class EvaluarViewModelTest {
 
     @Test
     fun `si el servidor falla la evaluacion igual queda en el telefono`() = runTest {
-        coEvery { remoto.crear(any()) } returns Result.failure(Exception("Sin conexión"))
+        coEvery { evaluacionRepo.enviar(1L, remoto) } returns EstadoEnvio.PENDIENTE
         val vm = crearViewModel()
         completarFormulario(vm)
 
@@ -121,7 +125,7 @@ class EvaluarViewModelTest {
         assertNotNull(vm.uiState.value.evaluadoError)
         assertNotNull(vm.uiState.value.nivelesError)
         coVerify(exactly = 0) { evaluacionRepo.guardar(any()) }
-        coVerify(exactly = 0) { remoto.crear(any()) }
+        coVerify(exactly = 0) { evaluacionRepo.enviar(any(), remoto) }
     }
 
     @Test
