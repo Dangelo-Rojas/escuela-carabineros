@@ -57,15 +57,18 @@ fun HomeScreen(
 ) {
     val estado by viewModel.uiState.collectAsState()
     var porEliminar by remember { mutableStateOf<RubricaConCriterios?>(null) }
+    val rol = viewModel.rol // permisos según el rol (Administrador, Coordinador, Docente, Instructor)
 
     Scaffold(
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                modifier = Modifier.semantics { contentDescription = "Nueva rúbrica" },
-                onClick = onCrearRubrica,
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text("Nueva rúbrica") }
-            )
+            if (rol.puedeCrearRubricas) {
+                ExtendedFloatingActionButton(
+                    modifier = Modifier.semantics { contentDescription = "Nueva rúbrica" },
+                    onClick = onCrearRubrica,
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("Nueva rúbrica") }
+                )
+            }
         }
     ) { padding ->
         Box(
@@ -78,8 +81,9 @@ fun HomeScreen(
 
                 estado.rubricas.isEmpty() -> EstadoVacio(
                     icono = Icons.Filled.Info,
-                    titulo = "Aún no tienes rúbricas",
-                    detalle = "Crea tu primera rúbrica con el botón \"Nueva rúbrica\".",
+                    titulo = "Aún no hay rúbricas",
+                    detalle = if (rol.puedeCrearRubricas) "Crea la primera con el botón \"Nueva rúbrica\"."
+                    else "Un Docente o Coordinador debe crear las rúbricas.",
                     modifier = Modifier.align(Alignment.Center)
                 )
 
@@ -93,6 +97,9 @@ fun HomeScreen(
                             onEvaluar = { onEvaluar(item.rubrica.id) },
                             onEditar = { onEditar(item.rubrica.id) },
                             onEliminar = { porEliminar = item },
+                            puedeEditar = rol.puedeCrearRubricas,
+                            puedeEliminar = rol.puedeEliminarRubricas,
+                            puedeEvaluar = rol.puedeEvaluar,
                             modifier = Modifier.animateItem() // anima altas/bajas en la lista
                         )
                     }
@@ -126,6 +133,9 @@ private fun TarjetaRubrica(
     onEvaluar: () -> Unit,
     onEditar: () -> Unit,
     onEliminar: () -> Unit,
+    puedeEditar: Boolean,
+    puedeEliminar: Boolean,
+    puedeEvaluar: Boolean,
     modifier: Modifier = Modifier
 ) {
     ElevatedCard(modifier = modifier.fillMaxWidth()) {
@@ -152,21 +162,27 @@ private fun TarjetaRubrica(
             )
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onEliminar) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = "Eliminar rúbrica",
-                        tint = MaterialTheme.colorScheme.error
-                    )
+                if (puedeEliminar) {
+                    IconButton(onClick = onEliminar) {
+                        Icon(
+                            Icons.Filled.Delete,
+                            contentDescription = "Eliminar rúbrica",
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
-                IconButton(onClick = onEditar) {
-                    Icon(Icons.Filled.Edit, contentDescription = "Editar rúbrica")
+                if (puedeEditar) {
+                    IconButton(onClick = onEditar) {
+                        Icon(Icons.Filled.Edit, contentDescription = "Editar rúbrica")
+                    }
                 }
                 Spacer(Modifier.weight(1f))
-                Button(onClick = onEvaluar) {
-                    Icon(Icons.Filled.CheckCircle, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Evaluar")
+                if (puedeEvaluar) {
+                    Button(onClick = onEvaluar) {
+                        Icon(Icons.Filled.CheckCircle, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Evaluar")
+                    }
                 }
             }
         }

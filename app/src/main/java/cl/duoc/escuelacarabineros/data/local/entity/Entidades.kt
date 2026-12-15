@@ -17,8 +17,11 @@ data class DocenteEntity(
     val nombre: String,
     val correo: String,
     val passwordHash: String,
-    val rol: String, // "Docente", "Instructor" o "Administrador"
-    val activo: Boolean = true // false = acceso revocado (no puede iniciar sesión)
+    val rol: String, // "Instructor", "Docente", "Coordinador" o "Administrador"
+    val activo: Boolean = true, // false = acceso revocado o registro pendiente de aprobación
+    // Recuperación de contraseña sin servidor de correo: pregunta + respuesta (guardada como hash)
+    val preguntaSeguridad: String = "",
+    val respuestaHash: String = ""
 )
 
 /** Rúbrica (instrumento de evaluación) creada por un docente. */

@@ -6,6 +6,7 @@ import cl.duoc.escuelacarabineros.data.local.entity.RubricaConCriterios
 import cl.duoc.escuelacarabineros.data.repository.AuthRepository
 import cl.duoc.escuelacarabineros.data.repository.RubricaRepository
 import cl.duoc.escuelacarabineros.data.session.SessionManager
+import cl.duoc.escuelacarabineros.model.RolDocente
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -24,6 +25,9 @@ class HomeViewModel(
 ) : ViewModel() {
 
     val nombreDocente: String get() = session.nombreDocente
+
+    /** Rol del usuario: decide qué pestañas y botones se muestran. */
+    val rol: RolDocente get() = session.rolActual
 
     /** Solo el Administrador ve la sección de cuentas. */
     val esAdministrador: Boolean get() = session.esAdministrador

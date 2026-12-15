@@ -96,10 +96,11 @@ Documentación Swagger: `http://localhost:8081/swagger-ui.html` y `http://localh
 | `viewmodel/NubeViewModelTest` | Carga inicial, errores, CRUD de usuarios y evaluaciones, validaciones |
 | `viewmodel/EvaluarViewModelTest` | Guardado local + POST al servidor, falla del servidor, clima por GPS |
 | `CalculadoraNotaTest`, `ValidadoresTest` | Reglas de negocio (nota y validaciones) |
+| `RolesTest`, `viewmodel/RegistroViewModelTest`, `RecuperarViewModelTest`, `PerfilViewModelTest` | 4 roles (herencia y polimorfismo), registro, recuperación de contraseña y perfil |
 | `repository/AuthRepositoryTest`, `RubricaRepositoryTest`, `EvaluacionRepositoryTest` | Login, cuentas (último administrador, contraseña hash), rúbricas y evaluaciones locales (Room simulado) |
 | `viewmodel/LoginViewModelTest`, `HomeViewModelTest`, `CuentasViewModelTest`, `CuentaFormViewModelTest`, `CrearRubricaViewModelTest`, `HistorialViewModelTest` | Formularios, validaciones, búsquedas, PDF y mensajes de cada pantalla |
 
-**Resultado:** 126 pruebas, 0 fallas. **Cobertura de líneas (JaCoCo): 95 % en los paquetes `viewmodel` + `repository`** (98 % sin contar la fábrica `AppViewModelProvider`).
+**Resultado:** 158 pruebas, 0 fallas. **Cobertura de líneas (JaCoCo): 95,8 % en los paquetes `viewmodel` + `repository`** (repository 100 %, viewmodel 94,6 %).
 
 Ejecutar: en Android Studio, clic derecho sobre `app/src/test` → **Run 'Tests in ...'** (o **Run with Coverage** para ver el porcentaje). Por consola: `gradlew testDebugUnitTest`; reporte de cobertura con `gradlew createDebugUnitTestCoverageReport` → `app/build/reports/coverage/test/debug/index.html`.
 
@@ -117,10 +118,24 @@ Los **mocks** (MockK) reemplazan a Retrofit y a los repositorios: así las prueb
 
 ## 🛡️ Roles y administración de cuentas
 
-| Rol | Puede |
-|---|---|
-| **Administrador** | Todo lo del docente + **crear cuentas**, **asignar o cambiar roles**, **quitar o devolver el acceso** (activar/desactivar) y **eliminar cuentas** |
-| **Docente / Instructor** | Crear, editar y aplicar rúbricas; ver y compartir sus evaluaciones |
+La app tiene **4 roles con privilegios diferenciados**. Están modelados con POO en `model/Roles.kt`: una clase base abstracta `RolDocente` (sealed) de la que **heredan** los 4 roles, y cada uno **sobrescribe** sus permisos (**polimorfismo**). Las pantallas solo preguntan `rol.puedeEvaluar`, `rol.puedeCrearRubricas`, etc., sin saber qué rol concreto es.
+
+| Permiso | Administrador | Coordinador | Docente | Instructor |
+|---|:-:|:-:|:-:|:-:|
+| Gestionar cuentas (crear, roles, activar, eliminar) | ✅ | ❌ | ❌ | ❌ |
+| Crear y editar rúbricas | ✅ | ✅ | ✅ | ❌ |
+| Eliminar rúbricas | ✅ | ✅ | ❌ | ❌ |
+| Evaluar en terreno | ✅ | ❌ | ✅ | ✅ |
+| Ver evaluaciones de todos (si no, solo las propias) | ✅ | ✅ | ❌ | ❌ |
+| Pestaña Servidor (microservicios) | ✅ | ✅ | ✅ | ❌ |
+| Puede pedirse en el registro público | ❌ | ❌ | ✅ | ✅ |
+
+### Cuenta y acceso
+
+- **Inicio de sesión** con correo y contraseña (hash SHA-256).
+- **Registro de usuarios** ("Crear cuenta" en el login): el usuario elige Docente o Instructor, y la cuenta queda **pendiente** hasta que el Administrador la active en *Cuentas*.
+- **Recuperación de contraseña** ("¿Olvidaste tu contraseña?"): en dos pasos, con la **pregunta de seguridad** elegida al registrarse. La respuesta se guarda como hash.
+- **Mi perfil** (menú ⋮): cada usuario ve su rol y permisos, y edita su nombre, su correo, su contraseña (pide la actual) y su pregunta de seguridad.
 
 Reglas de negocio: el administrador no puede desactivarse ni eliminarse a sí mismo, y siempre debe quedar al menos un administrador activo. Una cuenta desactivada no puede iniciar sesión, pero sus evaluaciones se conservan.
 
@@ -161,14 +176,18 @@ app/src/main/java/cl/duoc/escuelacarabineros/
    ```
 2. Abrir la carpeta en **Android Studio** y esperar a que termine *Gradle Sync*.
 3. Ejecutar en un emulador o dispositivo con **Android 8.0 (API 26)** o superior (botón ▶ *Run 'app'*).
-4. Ingresar con una de las cuentas de prueba (botones **"Demo docente"** y **"Demo admin"**):
+4. Ingresar con una de las cuentas de prueba (una por rol; los botones **"Demo docente"** y **"Demo admin"** rellenan las dos primeras):
 
    | Rol | Correo | Contraseña |
    |---|---|---|
    | Docente | `docente@esfocar.cl` | `demo123` |
    | Administrador | `admin@esfocar.cl` | `admin123` |
+   | Coordinador | `coordinador@esfocar.cl` | `coord123` |
+   | Instructor | `instructor@esfocar.cl` | `instr123` |
 
-   No existe registro público: **solo el Administrador crea las cuentas**, como pidió la Escuela (todos los docentes están inscritos con su correo).
+   Respuesta de la pregunta de seguridad de las cuentas demo: `esfocar`. Las cuentas creadas con "Crear cuenta" quedan pendientes hasta que el Administrador las active.
+
+5. Si el emulador es **Android 17 (API 37)**, al abrir la app acepta el permiso **"dispositivos cercanos"**: Android 17 lo exige para conectarse a la red local (`10.0.2.2`, el PC con los microservicios).
 
 > En el emulador, la ubicación se puede simular desde **Extended controls (⋯) → Location**.
 

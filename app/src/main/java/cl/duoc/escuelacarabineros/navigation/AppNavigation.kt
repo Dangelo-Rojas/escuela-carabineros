@@ -22,6 +22,9 @@ import cl.duoc.escuelacarabineros.ui.screens.HistorialScreen
 import cl.duoc.escuelacarabineros.ui.screens.HomeScreen
 import cl.duoc.escuelacarabineros.ui.screens.LoginScreen
 import cl.duoc.escuelacarabineros.ui.screens.NubeScreen
+import cl.duoc.escuelacarabineros.ui.screens.PerfilScreen
+import cl.duoc.escuelacarabineros.ui.screens.RecuperarScreen
+import cl.duoc.escuelacarabineros.ui.screens.RegistroScreen
 import cl.duoc.escuelacarabineros.ui.screens.CuentaFormScreen
 import cl.duoc.escuelacarabineros.ui.screens.CuentasScreen
 import cl.duoc.escuelacarabineros.ui.components.NavegacionPrincipal
@@ -64,10 +67,11 @@ fun AppNavigation(
     NavegacionPrincipal(
         rutaActual = rutaActual,
         nombreUsuario = modeloPrincipal?.nombreDocente.orEmpty(),
-        esAdministrador = modeloPrincipal?.esAdministrador == true,
+        rol = modeloPrincipal?.rol,
         modoTema = modoTema,
         onCambiarTema = onCambiarTema,
         onSeccion = { ruta -> navegarSeccion(ruta) },
+        onPerfil = { navController.navigate(Rutas.PERFIL) },
         onCerrarSesion = {
             modeloPrincipal?.cerrarSesion()
             // También descarta los estados guardados de otras pestañas de esta sesión.
@@ -95,12 +99,26 @@ fun AppNavigation(
         ) {
             composable(Rutas.LOGIN) {
                 LoginScreen(
+                    onRegistro = { navController.navigate(Rutas.REGISTRO) },
+                    onRecuperar = { navController.navigate(Rutas.RECUPERAR) },
                     onLoginExitoso = {
                         navController.navigate(Rutas.HOME) {
                             popUpTo(Rutas.LOGIN) { inclusive = true }
                         }
                     }
                 )
+            }
+
+            composable(Rutas.REGISTRO) {
+                RegistroScreen(onVolver = { navController.popBackStack() })
+            }
+
+            composable(Rutas.RECUPERAR) {
+                RecuperarScreen(onVolver = { navController.popBackStack() })
+            }
+
+            composable(Rutas.PERFIL) {
+                PerfilScreen(onVolver = { navController.popBackStack() })
             }
 
             composable(Rutas.HOME) {

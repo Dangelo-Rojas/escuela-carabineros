@@ -187,18 +187,134 @@ class AuthRepositoryTest {
     // ---------- Datos demo ----------
 
     @Test
-    fun `crea las cuentas demo la primera vez`() = runTest {
+    fun `crea una cuenta demo por rol la primera vez`() = runTest {
         coEvery { dao.buscarPorCorreo(any()) } returns null
-        coEvery { dao.insertar(any()) } returnsMany listOf(1L, 2L)
-        assertEquals(2L, repository.crearCuentasDemoSiNoExisten())
-        coVerify(exactly = 2) { dao.insertar(any()) }
+        coEvery { dao.insertar(any()) } returnsMany listOf(1L, 2L, 3L, 4L)
+        // Orden: Administrador, Coordinador, Docente (id 3), Instructor
+        assertEquals(3L, repository.crearCuentasDemoSiNoExisten())
+        coVerify(exactly = 4) { dao.insertar(any()) }
     }
 
     @Test
     fun `si las cuentas demo existen no las duplica`() = runTest {
         coEvery { dao.buscarPorCorreo(AuthRepository.CORREO_ADMIN) } returns admin
         coEvery { dao.buscarPorCorreo(AuthRepository.CORREO_DEMO) } returns docente
+        coEvery { dao.buscarPorCorreo(AuthRepository.CORREO_COORDINADOR) } returns admin.copy(id = 5, rol = "Coordinador")
+        coEvery { dao.buscarPorCorreo(AuthRepository.CORREO_INSTRUCTOR) } returns docente.copy(id = 6, rol = "Instructor")
         assertEquals(2L, repository.crearCuentasDemoSiNoExisten())
         coVerify(exactly = 0) { dao.insertar(any()) }
+    }
+
+    // ---------- Registro ----------
+
+    @Test
+    fun `registro crea la cuenta inactiva con hash de contrasena y respuesta`() = runTest {
+        val guardada = slot<DocenteEntity>()
+        coEvery { dao.buscarPorCorreo(any()) } returns null
+        coEvery { dao.insertar(capture(guardada)) } returns 10
+        val r = repository.registrar(" Ana Soto ", "ANA@esfocar.cl", "abc123", RolDocente.INSTRUCTOR, "¿Pregunta?", " Talca ")
+        assertEquals(10L, (r as ResultadoAuth.Exito).docente.id)
+        assertEquals(false, guardada.captured.activo) // pendiente de aprobación
+        assertEquals("ana@esfocar.cl", guardada.captured.correo)
+        assertEquals(Seguridad.hash("abc123"), guardada.captured.passwordHash)
+        assertEquals(Seguridad.hash("talca"), guardada.captured.respuestaHash)
+        assertEquals("Instructor", guardada.captured.rol)
+    }
+
+    @Test
+    fun `registro no permite pedir el rol de administrador o coordinador`() = runTest {
+        val r1 = repository.registrar("Ana Soto", "ana@esfocar.cl", "abc123", RolDocente.ADMINISTRADOR, "P", "resp")
+        val r2 = repository.registrar("Ana Soto", "ana@esfocar.cl", "abc123", RolDocente.COORDINADOR, "P", "resp")
+        assertTrue(r1 is ResultadoAuth.Error)
+        assertTrue(r2 is ResultadoAuth.Error)
+        coVerify(exactly = 0) { dao.insertar(any()) }
+    }
+
+    @Test
+    fun `registro con correo existente`() = runTest {
+        coEvery { dao.buscarPorCorreo("docente@esfocar.cl") } returns docente
+        val r = repository.registrar("Ana Soto", "docente@esfocar.cl", "abc123", RolDocente.DOCENTE, "P", "resp")
+        assertEquals("Ya existe una cuenta con ese correo", (r as ResultadoAuth.Error).mensaje)
+    }
+
+    // ---------- Recuperación ----------
+
+    private val conPregunta = docente.copy(preguntaSeguridad = "¿Ciudad?", respuestaHash = Seguridad.hash("talca"))
+
+    @Test
+    fun `pregunta de recuperacion`() = runTest {
+        coEvery { dao.buscarPorCorreo("docente@esfocar.cl") } returns conPregunta
+        coEvery { dao.buscarPorCorreo("nadie@esfocar.cl") } returns null
+        assertEquals("¿Ciudad?", repository.preguntaDeRecuperacion(" DOCENTE@esfocar.cl "))
+        assertNull(repository.preguntaDeRecuperacion("nadie@esfocar.cl"))
+    }
+
+    @Test
+    fun `cuenta sin pregunta no se puede recuperar`() = runTest {
+        coEvery { dao.buscarPorCorreo(any()) } returns docente
+        assertNull(repository.preguntaDeRecuperacion("docente@esfocar.cl"))
+        assertTrue(repository.recuperarPassword("docente@esfocar.cl", "talca", "nueva123") is ResultadoAuth.Error)
+    }
+
+    @Test
+    fun `recuperar con respuesta correcta cambia la contrasena`() = runTest {
+        val guardada = slot<DocenteEntity>()
+        coEvery { dao.buscarPorCorreo(any()) } returns conPregunta
+        coEvery { dao.actualizar(capture(guardada)) } returns Unit
+        val r = repository.recuperarPassword("docente@esfocar.cl", " TALCA ", "nueva123")
+        assertTrue(r is ResultadoAuth.Exito)
+        assertEquals(Seguridad.hash("nueva123"), guardada.captured.passwordHash)
+    }
+
+    @Test
+    fun `recuperar con respuesta incorrecta o correo inexistente`() = runTest {
+        coEvery { dao.buscarPorCorreo("docente@esfocar.cl") } returns conPregunta
+        coEvery { dao.buscarPorCorreo("nadie@esfocar.cl") } returns null
+        val r1 = repository.recuperarPassword("docente@esfocar.cl", "santiago", "nueva123")
+        val r2 = repository.recuperarPassword("nadie@esfocar.cl", "talca", "nueva123")
+        assertEquals("La respuesta de seguridad no es correcta", (r1 as ResultadoAuth.Error).mensaje)
+        assertEquals("No existe una cuenta con ese correo", (r2 as ResultadoAuth.Error).mensaje)
+        coVerify(exactly = 0) { dao.actualizar(any()) }
+    }
+
+    // ---------- Mi perfil ----------
+
+    @Test
+    fun `perfil actualiza datos y refresca la sesion`() = runTest {
+        val guardada = slot<DocenteEntity>()
+        coEvery { dao.buscarPorId(1) } returns admin
+        coEvery { dao.buscarPorCorreo(any()) } returns null
+        coEvery { dao.actualizar(capture(guardada)) } returns Unit
+        val r = repository.actualizarPerfil("Jefe Esfocar", "jefe@esfocar.cl", "", "", "¿Ciudad?", "talca")
+        assertTrue(r is ResultadoAuth.Exito)
+        assertEquals(admin.passwordHash, guardada.captured.passwordHash) // sin cambio de clave
+        assertEquals(Seguridad.hash("talca"), guardada.captured.respuestaHash)
+        verify { session.iniciar(1, "Jefe Esfocar", "Administrador", "jefe@esfocar.cl") }
+    }
+
+    @Test
+    fun `perfil cambia la contrasena solo con la actual correcta`() = runTest {
+        coEvery { dao.buscarPorId(1) } returns admin
+        coEvery { dao.buscarPorCorreo(any()) } returns admin
+        val mal = repository.actualizarPerfil("Admin Esfocar", "admin@esfocar.cl", "otra999", "nueva123", "", "")
+        assertEquals("La contraseña actual no es correcta", (mal as ResultadoAuth.Error).mensaje)
+
+        val guardada = slot<DocenteEntity>()
+        coEvery { dao.actualizar(capture(guardada)) } returns Unit
+        val bien = repository.actualizarPerfil("Admin Esfocar", "admin@esfocar.cl", "admin123", "nueva123", "", "")
+        assertTrue(bien is ResultadoAuth.Exito)
+        assertEquals(Seguridad.hash("nueva123"), guardada.captured.passwordHash)
+    }
+
+    @Test
+    fun `perfil con correo de otra cuenta o sin sesion`() = runTest {
+        coEvery { dao.buscarPorId(1) } returns admin
+        coEvery { dao.buscarPorCorreo("docente@esfocar.cl") } returns docente
+        val r1 = repository.actualizarPerfil("Admin Esfocar", "docente@esfocar.cl", "", "", "", "")
+        assertEquals("Ya existe otra cuenta con ese correo", (r1 as ResultadoAuth.Error).mensaje)
+
+        coEvery { dao.buscarPorId(1) } returns null
+        assertTrue(repository.actualizarPerfil("A", "a@b.cl", "", "", "", "") is ResultadoAuth.Error)
+        assertNull(repository.obtenerCuentaActual())
     }
 }

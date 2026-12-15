@@ -20,7 +20,7 @@ import cl.duoc.escuelacarabineros.data.local.entity.RubricaEntity
         CriterioEntity::class,
         EvaluacionEntity::class
     ],
-    version = 3, // v3: rol administrador y cuentas activas/inactivas
+    version = 4, // v4: 4 roles, registro y pregunta de seguridad
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

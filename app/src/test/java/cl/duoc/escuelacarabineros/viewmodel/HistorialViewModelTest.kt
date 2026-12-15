@@ -5,11 +5,13 @@ import cl.duoc.escuelacarabineros.data.local.entity.EvaluacionConRubrica
 import cl.duoc.escuelacarabineros.data.local.entity.EvaluacionEntity
 import cl.duoc.escuelacarabineros.data.repository.EvaluacionRepository
 import cl.duoc.escuelacarabineros.data.session.SessionManager
+import cl.duoc.escuelacarabineros.model.RolDocente
 import cl.duoc.escuelacarabineros.utils.PdfGenerator
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -47,6 +49,8 @@ class HistorialViewModelTest {
     fun setUp() {
         every { repo.observarHistorial() } returns flowOf(listOf(juan, ana))
         every { session.nombreDocente } returns "Docente Demo"
+        every { session.rolActual } returns RolDocente.ADMINISTRADOR
+        every { session.docenteId } returns MutableStateFlow(1L)
         vm = HistorialViewModel(repo, pdf, session)
     }
 
@@ -86,5 +90,18 @@ class HistorialViewModelTest {
     fun `eliminar evaluacion`() = runTest {
         vm.eliminar(juan)
         coVerify { repo.eliminar(juan.evaluacion) }
+    }
+
+    @Test
+    fun `docente e instructor solo ven sus propias evaluaciones`() = runTest {
+        val deOtro = item(3, "Pedro Soto", "Tiro", "Santiago").let {
+            it.copy(evaluacion = it.evaluacion.copy(docenteId = 2))
+        }
+        every { repo.observarHistorial() } returns flowOf(listOf(juan, deOtro))
+        every { session.rolActual } returns RolDocente.INSTRUCTOR
+        val vmDocente = HistorialViewModel(repo, pdf, session)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vmDocente.uiState.collect {} }
+
+        assertEquals(listOf(juan), vmDocente.uiState.value.evaluaciones) // juan es del docente 1 (sesión)
     }
 }

@@ -25,9 +25,13 @@ class SessionManager(context: Context) {
     val correo: String
         get() = prefs.getString(KEY_CORREO, "") ?: ""
 
+    /** Rol del usuario conectado, con sus permisos (ver RolDocente). */
+    val rolActual: RolDocente
+        get() = RolDocente.desdeEtiqueta(rol)
+
     /** Solo el administrador ve y usa la gestión de cuentas. */
     val esAdministrador: Boolean
-        get() = rol == RolDocente.ADMINISTRADOR.etiqueta
+        get() = rolActual.puedeGestionarCuentas
 
     val haySesion: Boolean
         get() = _docenteId.value != SIN_SESION

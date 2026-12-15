@@ -4,6 +4,9 @@ package cl.duoc.escuelacarabineros.navigation
 object Rutas {
     const val LOGIN = "login"
     const val HOME = "home"
+    const val REGISTRO = "registro"
+    const val RECUPERAR = "recuperar"
+    const val PERFIL = "perfil"
     const val CREAR_RUBRICA = "crear_rubrica"
     const val HISTORIAL = "historial"
     const val NUBE = "nube" // datos en los microservicios (Retrofit)

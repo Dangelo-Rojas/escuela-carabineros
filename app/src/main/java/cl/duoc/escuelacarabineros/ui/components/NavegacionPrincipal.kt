@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cl.duoc.escuelacarabineros.R
+import cl.duoc.escuelacarabineros.model.RolDocente
 import cl.duoc.escuelacarabineros.navigation.Rutas
 
 /** Barras compartidas por las secciones principales; los formularios conservan su propio Scaffold. */
@@ -57,10 +58,11 @@ import cl.duoc.escuelacarabineros.navigation.Rutas
 fun NavegacionPrincipal(
     rutaActual: String?,
     nombreUsuario: String,
-    esAdministrador: Boolean,
+    rol: RolDocente?,
     modoTema: String,
     onCambiarTema: (String) -> Unit,
     onSeccion: (String) -> Unit,
+    onPerfil: () -> Unit,
     onCerrarSesion: () -> Unit,
     content: @Composable (Modifier) -> Unit
 ) {
@@ -78,7 +80,7 @@ fun NavegacionPrincipal(
                         Column {
                             Text("Esfocar", maxLines = 1)
                             Text(
-                                "Hola, $nombreUsuario",
+                                if (rol != null) "Hola, $nombreUsuario · ${rol.etiqueta}" else "Hola, $nombreUsuario",
                                 style = MaterialTheme.typography.bodyMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -99,6 +101,13 @@ fun NavegacionPrincipal(
                                 expanded = mostrarMenu,
                                 onDismissRequest = { mostrarMenu = false }
                             ) {
+                                DropdownMenuItem(
+                                    text = { Text("Mi perfil") },
+                                    onClick = {
+                                        mostrarMenu = false
+                                        onPerfil()
+                                    }
+                                )
                                 DropdownMenuItem(
                                     text = { Text("Apariencia") },
                                     onClick = {
@@ -131,8 +140,11 @@ fun NavegacionPrincipal(
                 val secciones = buildList {
                     add(Triple(Rutas.HOME, "Rúbricas", Icons.AutoMirrored.Filled.List))
                     add(Triple(Rutas.HISTORIAL, "Historial", ImageVector.vectorResource(R.drawable.ic_historial)))
-                    add(Triple(Rutas.NUBE, "Servidor", ImageVector.vectorResource(R.drawable.ic_nube)))
-                    if (esAdministrador) {
+                    // Cada pestaña aparece según los permisos del rol (polimorfismo de RolDocente)
+                    if (rol?.puedeUsarServidor == true) {
+                        add(Triple(Rutas.NUBE, "Servidor", ImageVector.vectorResource(R.drawable.ic_nube)))
+                    }
+                    if (rol?.puedeGestionarCuentas == true) {
                         add(Triple(Rutas.CUENTAS, "Cuentas", Icons.Filled.AccountCircle))
                     }
                 }

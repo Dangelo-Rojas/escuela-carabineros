@@ -14,6 +14,9 @@ object AppViewModelProvider {
 
     val Factory: ViewModelProvider.Factory = viewModelFactory {
         initializer { LoginViewModel(container().authRepository) }
+        initializer { RegistroViewModel(container().authRepository) }
+        initializer { RecuperarViewModel(container().authRepository) }
+        initializer { PerfilViewModel(container().authRepository, container().session) }
         initializer {
             HomeViewModel(
                 container().rubricaRepository,

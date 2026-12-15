@@ -1,6 +1,8 @@
 package cl.duoc.escuelacarabineros
 
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -23,6 +25,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Android 17+: pedir acceso a la red local para hablar con los microservicios del PC
+        if (Build.VERSION.SDK_INT >= 37 &&
+            checkSelfPermission(PERMISO_RED_LOCAL) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(PERMISO_RED_LOCAL), 1)
+        }
 
         val haySesion =
             (application as RubricasApp).container.session.haySesion
@@ -78,5 +87,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        private const val PERMISO_RED_LOCAL = "android.permission.ACCESS_LOCAL_NETWORK"
     }
 }

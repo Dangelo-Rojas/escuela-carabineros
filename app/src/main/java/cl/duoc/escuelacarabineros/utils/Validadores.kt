@@ -62,6 +62,16 @@ object Validadores {
         }
     }
 
+    fun preguntaSeguridad(valor: String): String? =
+        if (valor.isBlank()) "Elige una pregunta de seguridad" else null
+
+    fun respuestaSeguridad(valor: String): String? = when {
+        valor.isBlank() -> "La respuesta es obligatoria"
+        valor.trim().length < 3 -> "Debe tener al menos 3 caracteres"
+        valor.length > 60 -> "Máximo 60 caracteres"
+        else -> null
+    }
+
     fun sede(valor: String): String? =
         if (valor.isBlank()) "Selecciona la sede donde se realiza la evaluación" else null
 

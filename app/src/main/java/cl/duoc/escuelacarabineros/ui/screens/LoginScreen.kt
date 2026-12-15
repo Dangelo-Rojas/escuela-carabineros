@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +51,8 @@ import cl.duoc.escuelacarabineros.viewmodel.LoginViewModel
 @Composable
 fun LoginScreen(
     onLoginExitoso: () -> Unit,
+    onRegistro: () -> Unit,
+    onRecuperar: () -> Unit,
     viewModel: LoginViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val estado by viewModel.uiState.collectAsState()
@@ -138,12 +141,15 @@ fun LoginScreen(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    "¿No tienes cuenta? Solicítala al administrador de la Escuela.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
+                TextButton(onClick = onRecuperar) { Text("¿Olvidaste tu contraseña?") }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "¿No tienes cuenta?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    TextButton(onClick = onRegistro) { Text("Crear cuenta") }
+                }
             }
         }
     }
