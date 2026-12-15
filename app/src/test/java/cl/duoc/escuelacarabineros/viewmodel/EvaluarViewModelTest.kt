@@ -23,7 +23,11 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,6 +85,31 @@ class EvaluarViewModelTest {
         val vm = crearViewModel()
         assertEquals(rubrica, vm.uiState.value.rubrica)
         assertFalse(vm.uiState.value.cargando)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `dos llamadas antes de iniciar la corrutina guardan y envian una sola vez`() {
+        val cola = StandardTestDispatcher()
+        Dispatchers.setMain(cola)
+        try {
+            coEvery { evaluacionRepo.enviar(1L, remoto) } returns EstadoEnvio.PENDIENTE
+            val vm = crearViewModel()
+            cola.scheduler.runCurrent()
+            vm.guardar() // La validación fallida debe permitir corregir el formulario.
+            completarFormulario(vm)
+
+            vm.guardar()
+            vm.guardar()
+            cola.scheduler.runCurrent()
+            vm.guardar()
+
+            assertTrue(vm.uiState.value.guardado)
+            coVerify(exactly = 1) { evaluacionRepo.guardar(any()) }
+            coVerify(exactly = 1) { evaluacionRepo.enviar(1L, remoto) }
+        } finally {
+            Dispatchers.setMain(mainRule.dispatcher)
+        }
     }
 
     @Test
