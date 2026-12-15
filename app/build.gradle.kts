@@ -69,6 +69,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
 
     // Persistencia local con Room (SQLite)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

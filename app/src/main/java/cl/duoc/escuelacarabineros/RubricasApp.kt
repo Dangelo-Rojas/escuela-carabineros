@@ -25,6 +25,7 @@ class RubricasApp : Application() {
 
         // Datos ficticios iniciales (cuenta demo + una rúbrica de ejemplo)
         appScope.launch {
+            container.evaluacionRepository.recuperarPendientes()
             val docenteId = container.authRepository.crearCuentasDemoSiNoExisten()
             container.rubricaRepository.crearRubricaDemoSiVacia(docenteId)
         }
