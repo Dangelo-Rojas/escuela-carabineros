@@ -1,6 +1,8 @@
 package cl.duoc.escuelacarabineros.viewmodel
 
 import android.graphics.Bitmap
+import cl.duoc.escuelacarabineros.data.local.entity.EstadoEnvio
+import java.util.UUID
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,6 +23,7 @@ import cl.duoc.escuelacarabineros.utils.Validadores
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -161,6 +164,7 @@ class EvaluarViewModel(
 
     fun guardar() {
         val e = _uiState.value
+        if (e.guardando || e.guardado) return
         val rubrica = e.rubrica ?: return
         val evaluadoError = validarEvaluado(e.evaluado, e.tipo)
         val sedeError = Validadores.sede(e.sede)
@@ -178,12 +182,21 @@ class EvaluarViewModel(
         }
         if (listOf(evaluadoError, sedeError, nivelesError, comentarioError).any { it != null }) return
 
+        // Reservar el guardado antes de que la corrutina entre en la cola del hilo principal.
+        val anterior = _uiState.getAndUpdate {
+            if (it.guardando || it.guardado) it else it.copy(guardando = true)
+        }
+        if (anterior.guardando || anterior.guardado) return
+
         viewModelScope.launch {
-            _uiState.update { it.copy(guardando = true) }
             val detalle = rubrica.criterios.joinToString("\n") { c ->
                 "${c.descripcion} (${c.ponderacion} %)|${e.niveles[c.id]?.etiqueta}"
             }
             val local = EvaluacionEntity(
+                claveEnvio = UUID.randomUUID().toString(),
+                correoEnvio = session.correo.ifBlank { CORREO_POR_DEFECTO },
+                rubricaEnvio = rubrica.rubrica.nombre,
+                estadoEnvio = EstadoEnvio.PENDIENTE,
                 rubricaId = rubrica.rubrica.id,
                 docenteId = session.docenteId.value,
                 evaluado = e.evaluado.trim(),
@@ -197,17 +210,13 @@ class EvaluarViewModel(
                 latitud = e.latitud,
                 longitud = e.longitud
             )
-            // 1) Siempre se guarda en el teléfono (Room), funciona sin internet
-            evaluacionRepository.guardar(local)
+            val id = evaluacionRepository.guardar(local)
             session.ultimaSede = e.sede
-            // 2) Se envía también al microservicio ms-evaluaciones (POST)
-            val correo = session.correo.ifBlank { CORREO_POR_DEFECTO }
-            val aviso = evaluacionRemotaRepository
-                .crear(EvaluacionRemotaRepository.aDto(local, rubrica.rubrica.nombre, correo))
-                .fold(
-                    onSuccess = { "Evaluación guardada y enviada al servidor" },
-                    onFailure = { "Guardada en el teléfono. No se envió al servidor: ${it.message}" }
-                )
+            val aviso = when (evaluacionRepository.enviar(id, evaluacionRemotaRepository)) {
+                EstadoEnvio.ENVIADA -> "Evaluación guardada y enviada al servidor"
+                EstadoEnvio.RECHAZADA -> "Guardada en el teléfono. El servidor rechazó los datos."
+                else -> "Guardada en el teléfono. Se enviará automáticamente al recuperar la conexión."
+            }
             _uiState.update { it.copy(guardando = false, guardado = true, avisoServidor = aviso) }
         }
     }

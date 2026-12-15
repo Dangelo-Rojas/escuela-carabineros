@@ -56,7 +56,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cl.duoc.escuelacarabineros.RubricasApp
 import cl.duoc.escuelacarabineros.data.remote.EvaluacionDto
 import cl.duoc.escuelacarabineros.data.remote.RetrofitClient
 import cl.duoc.escuelacarabineros.data.remote.UsuarioDto
@@ -74,9 +76,16 @@ import cl.duoc.escuelacarabineros.viewmodel.UsuarioForm
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NubeScreen(
-    viewModel: NubeViewModel = viewModel(factory = AppViewModelProvider.Factory)
-) {
+fun NubeScreen() {
+    val session = (LocalContext.current.applicationContext as RubricasApp).container.session
+    val docenteId by session.docenteId.collectAsState()
+    if (!session.haySesion || !session.rolActual.puedeUsarServidor) return
+
+    // Al volver de Perfil puede haber cambiado el correo usado para consultar evaluaciones.
+    val viewModel: NubeViewModel = viewModel(
+        key = "nube-$docenteId-${session.rol}-${session.correo}",
+        factory = AppViewModelProvider.Factory
+    )
     val estado by viewModel.uiState.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     var evaluacionPorEliminar by remember { mutableStateOf<EvaluacionDto?>(null) }
@@ -103,7 +112,9 @@ fun NubeScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             PrimaryTabRow(selectedTabIndex = estado.pestana.ordinal) {
-                PestanaNube.entries.forEach { pestana ->
+                val pestanas = if (viewModel.rol.puedeGestionarCuentas) PestanaNube.entries
+                    else listOf(PestanaNube.EVALUACIONES)
+                pestanas.forEach { pestana ->
                     Tab(
                         selected = estado.pestana == pestana,
                         onClick = { viewModel.cambiarPestana(pestana) },
@@ -131,7 +142,7 @@ fun NubeScreen(
             }
             if (estado.cargando) LinearProgressIndicator(Modifier.fillMaxWidth())
 
-            if (estado.pestana == PestanaNube.EVALUACIONES) {
+            if (estado.pestana == PestanaNube.EVALUACIONES && viewModel.rol.puedeVerTodasLasEvaluaciones) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,

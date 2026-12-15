@@ -24,7 +24,9 @@ class AppContainer(context: Context) {
 
     val authRepository = AuthRepository(db.docenteDao(), session)
     val rubricaRepository = RubricaRepository(db.rubricaDao())
-    val evaluacionRepository = EvaluacionRepository(db.evaluacionDao(), fotoStorage)
+    val evaluacionRepository = EvaluacionRepository(db.evaluacionDao(), fotoStorage) { id ->
+        EnviarEvaluacionWorker.programar(context, id)
+    }
 
     // Repositorios remotos (Retrofit): microservicios propios + API externa
     val evaluacionRemotaRepository = EvaluacionRemotaRepository(RetrofitClient.evaluacionApi)

@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.core.content.edit
 import cl.duoc.escuelacarabineros.navigation.AppNavigation
 import cl.duoc.escuelacarabineros.ui.theme.RubricasTheme
 
@@ -77,9 +78,9 @@ class MainActivity : ComponentActivity() {
                         haySesion = haySesion,
                         modoTema = modoTema,
                         onCambiarTema = { nuevoModo ->
-                            preferencias.edit()
-                                .putString("modo_tema", nuevoModo)
-                                .apply()
+                            preferencias.edit {
+                                putString("modo_tema", nuevoModo)
+                            }
 
                             modoTema = nuevoModo
                         }

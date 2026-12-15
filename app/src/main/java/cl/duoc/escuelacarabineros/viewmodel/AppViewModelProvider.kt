@@ -45,7 +45,9 @@ object AppViewModelProvider {
         initializer {
             NubeViewModel(
                 container().evaluacionRemotaRepository,
-                container().usuarioRemotoRepository
+                container().usuarioRemotoRepository,
+                container().session.rolActual,
+                container().session.correo.trim()
             )
         }
         initializer { CuentasViewModel(container().authRepository, container().session) }

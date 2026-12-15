@@ -19,7 +19,7 @@ object ManejoErrores {
     } catch (e: CancellationException) {
         throw e // no se atrapa: la corrutina fue cancelada (ej. se cerró la pantalla)
     } catch (e: HttpException) {
-        Result.failure(Exception(mensajeDe(e)))
+        Result.failure(Exception(mensajeDe(e), e))
     } catch (e: IOException) {
         Result.failure(Exception(SIN_CONEXION))
     } catch (e: Exception) {

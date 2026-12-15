@@ -4,6 +4,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -46,7 +47,10 @@ interface EvaluacionApiService {
     suspend fun buscar(@Path("id") id: Long): EvaluacionDto
 
     @POST("api/v1/evaluaciones")
-    suspend fun crear(@Body evaluacion: EvaluacionDto): EvaluacionDto
+    suspend fun crear(
+        @Body evaluacion: EvaluacionDto,
+        @Header("Idempotency-Key") clave: String? = null
+    ): EvaluacionDto
 
     @PUT("api/v1/evaluaciones/{id}")
     suspend fun actualizar(@Path("id") id: Long, @Body evaluacion: EvaluacionDto): EvaluacionDto
