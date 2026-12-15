@@ -5,6 +5,7 @@ import cl.duoc.escuelacarabineros.data.remote.EvaluacionDto
 import cl.duoc.escuelacarabineros.data.remote.UsuarioDto
 import cl.duoc.escuelacarabineros.data.repository.EvaluacionRemotaRepository
 import cl.duoc.escuelacarabineros.data.repository.UsuarioRemotoRepository
+import cl.duoc.escuelacarabineros.model.RolDocente
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -40,7 +41,44 @@ class NubeViewModelTest {
         coEvery { usuarios.listar() } returns Result.success(listOf(docente))
     }
 
-    private fun crearViewModel() = NubeViewModel(evaluaciones, usuarios)
+    private fun crearViewModel() = NubeViewModel(evaluaciones, usuarios, RolDocente.ADMINISTRADOR, "admin@esfocar.cl")
+
+    @Test
+    fun `docente solo consulta y modifica sus evaluaciones`() = runTest {
+        val ajena = ev.copy(id = 2, docenteCorreo = "otro@esfocar.cl")
+        coEvery { evaluaciones.listar(any()) } returns Result.success(listOf(ev, ajena))
+        val vm = NubeViewModel(evaluaciones, usuarios, RolDocente.DOCENTE, ev.docenteCorreo)
+        vm.onFiltroDocenteChange(ajena.docenteCorreo)
+        vm.recargar()
+        vm.abrirEditarEvaluacion(ajena)
+        vm.eliminarEvaluacion(ajena)
+        assertNull(vm.uiState.value.evaluacionForm)
+        assertEquals(listOf(ev), vm.uiState.value.evaluaciones)
+        coVerify(exactly = 2) { evaluaciones.listar(ev.docenteCorreo) }
+        coVerify(exactly = 0) { evaluaciones.eliminar(any()) }
+        coVerify(exactly = 0) { usuarios.listar() }
+    }
+
+    @Test
+    fun `coordinador ve evaluaciones sin gestionar usuarios`() = runTest {
+        val vm = NubeViewModel(evaluaciones, usuarios, RolDocente.COORDINADOR, "coord@esfocar.cl")
+        vm.cambiarPestana(PestanaNube.USUARIOS)
+        vm.abrirNuevoUsuario()
+        vm.eliminarUsuario(docente)
+        assertEquals(PestanaNube.EVALUACIONES, vm.uiState.value.pestana)
+        assertNull(vm.uiState.value.usuarioForm)
+        assertEquals(listOf(ev), vm.uiState.value.evaluaciones)
+        coVerify(exactly = 0) { usuarios.listar() }
+        coVerify(exactly = 0) { usuarios.eliminar(any()) }
+    }
+
+    @Test
+    fun `instructor y docente sin correo no consultan el servidor`() = runTest {
+        NubeViewModel(evaluaciones, usuarios, RolDocente.INSTRUCTOR, ev.docenteCorreo)
+        NubeViewModel(evaluaciones, usuarios, RolDocente.DOCENTE, "")
+        coVerify(exactly = 0) { evaluaciones.listar(any()) }
+        coVerify(exactly = 0) { usuarios.listar() }
+    }
 
     @Test
     fun `buscar evaluaciones filtra por correo del docente`() = runTest {

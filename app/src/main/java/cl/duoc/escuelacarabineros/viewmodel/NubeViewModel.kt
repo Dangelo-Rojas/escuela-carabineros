@@ -7,6 +7,7 @@ import cl.duoc.escuelacarabineros.data.remote.UsuarioDto
 import cl.duoc.escuelacarabineros.data.remote.UsuarioRequest
 import cl.duoc.escuelacarabineros.data.repository.EvaluacionRemotaRepository
 import cl.duoc.escuelacarabineros.data.repository.UsuarioRemotoRepository
+import cl.duoc.escuelacarabineros.model.RolDocente
 import cl.duoc.escuelacarabineros.utils.Validadores
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,7 +61,9 @@ data class NubeUiState(
  */
 class NubeViewModel(
     private val evaluacionRemota: EvaluacionRemotaRepository,
-    private val usuarioRemoto: UsuarioRemotoRepository
+    private val usuarioRemoto: UsuarioRemotoRepository,
+    val rol: RolDocente,
+    private val correo: String
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(NubeUiState())
@@ -70,23 +73,40 @@ class NubeViewModel(
         recargar()
     }
 
-    fun cambiarPestana(pestana: PestanaNube) = _uiState.update { it.copy(pestana = pestana) }
+    fun cambiarPestana(pestana: PestanaNube) {
+        if (pestana == PestanaNube.USUARIOS && !rol.puedeGestionarCuentas) return
+        _uiState.update { it.copy(pestana = pestana) }
+    }
 
-    fun onFiltroDocenteChange(texto: String) = _uiState.update { it.copy(filtroDocente = texto) }
+    private fun visible(ev: EvaluacionDto) = rol.puedeUsarServidor &&
+        (rol.puedeVerTodasLasEvaluaciones || (correo.isNotBlank() && correo.equals(ev.docenteCorreo, true)))
 
-    /** GET a los dos microservicios. */
+    private fun permitida(ev: EvaluacionDto) = visible(ev) && ev in _uiState.value.evaluaciones
+
+    fun onFiltroDocenteChange(texto: String) {
+        if (rol.puedeVerTodasLasEvaluaciones) _uiState.update { it.copy(filtroDocente = texto) }
+    }
+
+    /** Consulta solo los datos autorizados para el rol. */
     fun recargar() {
+        if (!rol.puedeUsarServidor) return
+        if (!rol.puedeVerTodasLasEvaluaciones && correo.isBlank()) {
+            _uiState.update { it.copy(error = "Falta el correo de sesión. Vuelve a iniciar sesión.") }
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(cargando = true, error = null) }
-            val filtro = _uiState.value.filtroDocente.trim().ifBlank { null }
+            val filtro = if (rol.puedeVerTodasLasEvaluaciones) {
+                _uiState.value.filtroDocente.trim().ifBlank { null }
+            } else correo
             val evaluaciones = evaluacionRemota.listar(filtro)
-            val usuarios = usuarioRemoto.listar()
+            val usuarios = if (rol.puedeGestionarCuentas) usuarioRemoto.listar() else null
             _uiState.update {
                 it.copy(
                     cargando = false,
-                    evaluaciones = evaluaciones.getOrDefault(it.evaluaciones),
-                    usuarios = usuarios.getOrDefault(it.usuarios),
-                    error = (evaluaciones.exceptionOrNull() ?: usuarios.exceptionOrNull())?.message
+                    evaluaciones = evaluaciones.getOrDefault(it.evaluaciones).filter(::visible),
+                    usuarios = usuarios?.getOrDefault(it.usuarios).orEmpty(),
+                    error = (evaluaciones.exceptionOrNull() ?: usuarios?.exceptionOrNull())?.message
                 )
             }
         }
@@ -96,14 +116,21 @@ class NubeViewModel(
 
     // ---------------- Evaluaciones (PUT / DELETE) ----------------
 
-    fun abrirEditarEvaluacion(evaluacion: EvaluacionDto) =
-        _uiState.update { it.copy(evaluacionForm = EvaluacionForm(evaluacion)) }
+    fun abrirEditarEvaluacion(evaluacion: EvaluacionDto) {
+        if (permitida(evaluacion)) {
+            _uiState.update { it.copy(evaluacionForm = EvaluacionForm(evaluacion)) }
+        }
+    }
 
-    fun onEvaluacionFormChange(form: EvaluacionForm) =
-        _uiState.update { it.copy(evaluacionForm = form.copy(error = null)) }
+    fun onEvaluacionFormChange(form: EvaluacionForm) {
+        if (permitida(form.original)) {
+            _uiState.update { it.copy(evaluacionForm = form.copy(error = null)) }
+        }
+    }
 
     fun guardarEvaluacion() {
         val form = _uiState.value.evaluacionForm ?: return
+        if (!permitida(form.original)) return
         val error = validarEvaluacion(form.evaluado, form.comentario)
         if (error != null) {
             _uiState.update { it.copy(evaluacionForm = form.copy(error = error)) }
@@ -131,6 +158,7 @@ class NubeViewModel(
     }
 
     fun eliminarEvaluacion(evaluacion: EvaluacionDto) {
+        if (!permitida(evaluacion)) return
         val id = evaluacion.id ?: return
         viewModelScope.launch {
             evaluacionRemota.eliminar(id)
@@ -148,18 +176,28 @@ class NubeViewModel(
 
     // ---------------- Usuarios (POST / PUT / DELETE) ----------------
 
-    fun abrirNuevoUsuario() = _uiState.update { it.copy(usuarioForm = UsuarioForm()) }
-
-    fun abrirEditarUsuario(u: UsuarioDto) = _uiState.update {
-        it.copy(usuarioForm = UsuarioForm(u.id, u.nombre, u.correo, "", u.rol, u.activo))
+    private inline fun gestionarCuentas(accion: () -> Unit) {
+        if (rol.puedeGestionarCuentas) accion()
     }
 
-    fun onUsuarioFormChange(form: UsuarioForm) =
+    fun abrirNuevoUsuario() = gestionarCuentas {
+        _uiState.update { it.copy(usuarioForm = UsuarioForm()) }
+    }
+
+    fun abrirEditarUsuario(u: UsuarioDto) = gestionarCuentas {
+        _uiState.update {
+            it.copy(usuarioForm = UsuarioForm(u.id, u.nombre, u.correo, "", u.rol, u.activo))
+        }
+    }
+
+    fun onUsuarioFormChange(form: UsuarioForm) = gestionarCuentas {
         _uiState.update { it.copy(usuarioForm = form.copy(error = null)) }
+    }
 
     fun cerrarFormularios() = _uiState.update { it.copy(usuarioForm = null, evaluacionForm = null) }
 
     fun guardarUsuario() {
+        if (!rol.puedeGestionarCuentas) return
         val form = _uiState.value.usuarioForm ?: return
         val error = validarUsuario(form)
         if (error != null) {
@@ -191,6 +229,7 @@ class NubeViewModel(
     }
 
     fun eliminarUsuario(u: UsuarioDto) {
+        if (!rol.puedeGestionarCuentas) return
         viewModelScope.launch {
             usuarioRemoto.eliminar(u.id)
                 .onSuccess {
