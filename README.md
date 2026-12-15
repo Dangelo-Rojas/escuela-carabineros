@@ -41,6 +41,12 @@ Hoy las rúbricas de la Escuela son plantillas impresas. En asignaturas práctic
 | Recursos nativos | 📷 **Cámara** (foto de evidencia) · 📍 **GPS** (ubicación de la evaluación) · 📳 **Vibración** al guardar · 📄 **PDF + compartir** (PdfDocument, FileProvider e Intent de Android). Permisos en tiempo de ejecución con mensaje si el usuario los rechaza |
 | Animaciones | Transiciones entre pantallas, entrada animada del login, mensajes de error que aparecen y desaparecen, nota que "cuenta" y cambia de color, barra de ponderaciones animada, tarjetas del historial que se expanden, animación de items en listas |
 
+## Evaluaciones sin conexión
+
+Al guardar, Room conserva la evaluación y la app intenta enviarla al servidor. El historial distingue los envíos pendientes, confirmados y rechazados. Si falta conexión, WorkManager reintenta cuando vuelve la red, incluso en segundo plano. El servidor debe estar disponible. Un rechazo definitivo requiere revisar los datos.
+
+La app evita el doble guardado del mismo formulario y conserva una clave de envío para que el backend reconozca los reintentos. En el emulador, el servidor de evaluaciones se consulta en `10.0.2.2:8082`.
+
 ## 🌐 Parcial 4: integración con microservicios y API externa
 
 | Requisito | Implementación |
@@ -100,7 +106,7 @@ Documentación Swagger: `http://localhost:8081/swagger-ui.html` y `http://localh
 | `repository/AuthRepositoryTest`, `RubricaRepositoryTest`, `EvaluacionRepositoryTest` | Login, cuentas (último administrador, contraseña hash), rúbricas y evaluaciones locales (Room simulado) |
 | `viewmodel/LoginViewModelTest`, `HomeViewModelTest`, `CuentasViewModelTest`, `CuentaFormViewModelTest`, `CrearRubricaViewModelTest`, `HistorialViewModelTest` | Formularios, validaciones, búsquedas, PDF y mensajes de cada pantalla |
 
-**Resultado:** 158 pruebas, 0 fallas. **Cobertura de líneas (JaCoCo): 95,8 % en los paquetes `viewmodel` + `repository`** (repository 100 %, viewmodel 94,6 %).
+**Resultado:** 165 pruebas, 0 fallas. **Cobertura de líneas (JaCoCo): 95,7 % en los paquetes `viewmodel` + `repository`** (repository 100 %, viewmodel 94,5 %).
 
 Ejecutar: en Android Studio, clic derecho sobre `app/src/test` → **Run 'Tests in ...'** (o **Run with Coverage** para ver el porcentaje). Por consola: `gradlew testDebugUnitTest`; reporte de cobertura con `gradlew createDebugUnitTestCoverageReport` → `app/build/reports/coverage/test/debug/index.html`.
 
