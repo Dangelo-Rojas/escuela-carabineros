@@ -23,6 +23,7 @@ import cl.duoc.escuelacarabineros.utils.Validadores
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -181,8 +182,13 @@ class EvaluarViewModel(
         }
         if (listOf(evaluadoError, sedeError, nivelesError, comentarioError).any { it != null }) return
 
+        // Reservar el guardado antes de que la corrutina entre en la cola del hilo principal.
+        val anterior = _uiState.getAndUpdate {
+            if (it.guardando || it.guardado) it else it.copy(guardando = true)
+        }
+        if (anterior.guardando || anterior.guardado) return
+
         viewModelScope.launch {
-            _uiState.update { it.copy(guardando = true) }
             val detalle = rubrica.criterios.joinToString("\n") { c ->
                 "${c.descripcion} (${c.ponderacion} %)|${e.niveles[c.id]?.etiqueta}"
             }
